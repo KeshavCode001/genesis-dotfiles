@@ -28,6 +28,24 @@ Papirus, GTK themes, and complementary fonts install as packages. The theme engi
 
 Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled community plugins if prompted. Enter coordinates in the weather card for local forecasts. Browser and Spotify styling can be enabled in their respective apps. This public setup ships with a starter wallpaper and an empty vault for your notes.
 
+## Desktop gallery
+
+![Genesis desktop with translucent panels and an audio visualizer](docs/screenshots/desktop.webp)
+
+| Feature | Demo |
+| --- | --- |
+| Appearance, Matugen colors, transparency, and window effects | [Appearance settings](docs/screenshots/appearance.webp) · [Performance settings](docs/screenshots/performance.webp) |
+| Switchable desktop bars and islands | [Bar settings](docs/screenshots/bar.webp) · [Pocket notch](docs/screenshots/pocket-notch.webp) · [Workspace island](docs/screenshots/workspace-island.webp) · [System tray](docs/screenshots/system-tray.webp) |
+| Desktop clock, lyrics, and visualizer settings | [Widget controls](docs/screenshots/widgets.webp) |
+| Themed Rofi launcher | [Launcher](docs/screenshots/launcher.webp) · [Rofi settings](docs/screenshots/rofi.webp) |
+| Wallpaper carousel, filters, and transitions | [Wallpaper picker](docs/screenshots/wallpapers.webp) |
+| Media playback panel and equalizer | [Media panel](docs/screenshots/media.webp) |
+| Drawing sidebar and customization | [Drawing canvas](docs/screenshots/sidebar.webp) · [Sidebar settings](docs/screenshots/sidepanel.webp) |
+| Configurable shortcuts | [Shortcut sheet](docs/screenshots/shortcuts.webp) · [Keybind editor](docs/screenshots/keybinds.webp) |
+| Session lock | [Lock screen](docs/screenshots/lock-screen.webp) |
+
+The screenshots show a running Genesis desktop. Wallpaper choices in the gallery are examples. The release includes a separate starter wallpaper.
+
 ## Credits
 
 Based on [43PR](https://github.com/43PR/dotfiles), with [Asura](https://github.com/rlucas25/ASURA-linux) and [Serpantinum](https://github.com/ilyamiro/serpantinum) integrations. The hub is adapted from [Komorebi](https://github.com/InlitX/Obsidian-Dashboard-Gallery). Cursor, type, and icon assets come from [Bibata](https://github.com/ful1e5/Bibata_Cursor), [Monocraft](https://github.com/IdreesInc/Monocraft), and [Tabler Icons](https://github.com/tabler/tabler-icons). The Genesis cursor recolor can be rebuilt with the scripts in [Hyprland](.config/hypr/scripts) and [43PR](.config/43pr/bin).

@@ -1,0 +1,4 @@
+#%PAM-1.0
+# Face-only service for the in-session lock. Passwords use hyprlock's PAM service.
+auth sufficient pam_howdy.so
+auth required pam_deny.so

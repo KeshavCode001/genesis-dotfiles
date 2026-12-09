@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Genesis Matugen for Websites",
+  "version": "1.0.4",
+  "description": "Color websites using the local Matugen palette and Dark Reader's dynamic theme engine.",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "palette.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "transport.js",
+        "vendor/darkreader.js",
+        "pages.js"
+      ]
+    }
+  ]
+}

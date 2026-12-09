@@ -1,0 +1,8 @@
+
+* {
+    genesis-system-radius: 8px;
+    popup-top-radius: 0px 0px 8px 8px;
+    popup-bottom-radius: 8px 8px 0px 0px;
+}
+window { border-radius: 8px; background-color: #322e1b40; }
+inputbar, element, button, textbox, error-message { border-radius: 8px; }

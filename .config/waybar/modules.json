@@ -1,0 +1,22 @@
+{
+  "custom/star-sidebar": {"format": "✦", "tooltip-format": "Side panel", "on-click": "qs ipc call sidepanel toggle"},
+  "clock": {"format": "{:%H:%M}", "tooltip": false, "on-click": "qs ipc call barpopups calendar"},
+  "tray": {"spacing": 8},
+  "hyprland/workspaces": {"format": "{icon}", "disable-scroll": true, "persistent-workspaces": {"*": 5}},
+  "custom/notifications": {"format": "󰂚", "tooltip-format": "Notifications", "on-click": "qs ipc call notifications toggle"},
+  "battery": {"format": "{icon} {capacity}%", "format-charging": "󰂄 {capacity}%", "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"], "states": {"warning": 20, "critical": 10}},
+  "group/audio": {"orientation": "inherit", "drawer": {"transition-duration": 300, "transition-left-to-right": false}, "modules": ["pulseaudio", "pulseaudio#microphone"]},
+  "pulseaudio": {"format": "󰕾 {volume}%", "format-muted": "󰖁", "on-click": "qs ipc call barpopups volume", "scroll-step": 5},
+  "pulseaudio#microphone": {"format": "{format_source}", "format-source": "󰍬 {volume}%", "format-source-muted": "󰍭", "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"},
+  "custom/power": {"format": "⏻", "tooltip-format": "Power menu", "on-click": "qs ipc call barpopups power"},
+  "custom/settings": {"format": "󰒓", "tooltip-format": "Bar settings", "on-click": "qs ipc call settings bar"},
+  "custom/launcher": {"format": "󰍉", "tooltip-format": "Applications", "on-click": "python3 ~/.config/rofi/settings.py --launch"},
+  "custom/wallpaper": {"format": "󰸉", "tooltip-format": "Wallpapers", "on-click": "~/.config/hypr/scripts/wallpaper-picker.sh"},
+  "backlight": {"format": "󰃠 {percent}%", "on-scroll-up": "brightnessctl set +5%", "on-scroll-down": "brightnessctl set 5%-"},
+  "cpu": {"format": "󰻠 {usage}%", "interval": 2},
+  "memory": {"format": "󰍛 {percentage}%", "interval": 3},
+  "network": {"format-wifi": "󰤨", "format-ethernet": "󰈀", "format-disconnected": "󰤭", "tooltip-format-wifi": "{essid} · {signalStrength}%", "on-click": "qs ipc call barpopups wifi"},
+  "bluetooth": {"format": "", "format-disabled": "", "format-off": "", "tooltip": false, "on-click": "qs ipc call barpopups bluetooth"},
+  "mpris": {"format": "󰎆 {title}", "hide-on-paused": true, "max-length": 28, "on-click": "qs ipc call barpopups media"},
+  "custom/timer": {"format": "󱎫", "tooltip-format": "Timer, Stopwatch & Pomodoro", "on-click": "qs ipc call barpopups timer"}
+}

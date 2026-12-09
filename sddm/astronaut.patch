@@ -1,0 +1,173 @@
+--- Main.qml
++++ Main.qml
+@@ -13,6 +13,16 @@
+ 
+ Pane {
+     id: root
++    property bool signingIn: false
++    readonly property alias fieldWallpaper: backgroundImage
++    readonly property url syncedWallpaper: "file:///var/lib/43pr-sddm/wallpaper.jpg"
++
++    LoginTransition {
++        anchors.fill: parent
++        z: 100
++        active: root.signingIn
++        accent: root.palette.highlight
++    }
+ 
+     height: config.ScreenHeight || Screen.height
+     width: config.ScreenWidth || Screen.ScreenWidth
+@@ -234,7 +244,13 @@
+             clip: true
+             mipmap: true
+ 
+-            Component.onCompleted:{
++            source: root.syncedWallpaper
++            onStatusChanged: {
++                if (status === Image.Error && source === root.syncedWallpaper)
++                    useThemeBackground()
++            }
++
++            function useThemeBackground() {
+                 var fileType = config.Background.substring(config.Background.lastIndexOf(".") + 1)
+                 const videoFileTypes = ["avi", "mp4", "mov", "mkv", "m4v", "webm"];
+                 if (videoFileTypes.includes(fileType)) {
+@@ -262,7 +278,7 @@
+ 
+             sourceItem: backgroundImage
+             sourceRect: Qt.rect(x,y,width,height)
+-            visible: config.FullBlur == "true" || config.PartialBlur == "true" ? true : false
++            visible: false
+         }
+ 
+         MultiEffect {
+@@ -278,11 +294,11 @@
+             anchors.centerIn: config.FullBlur == "true" ? backgroundImage : form
+ 
+             source: config.FullBlur == "true" ? backgroundImage : blurMask
+-            blurEnabled: true
++            blurEnabled: false
+             autoPaddingEnabled: false
+             blur: config.Blur == "" ? 2.0 : config.Blur
+             blurMax: config.BlurMax == "" ? 48 : config.BlurMax
+-            visible: config.FullBlur == "true" || config.PartialBlur == "true" ? true : false
++            visible: false
+         }
+     }
+ }
+--- Components/Input.qml
++++ Components/Input.qml
+@@ -14,8 +14,21 @@
+ 
+     property ComboBox exposeSession: sessionSelect.exposeSession
+     property bool failed
++    property string pendingUser
++    property int pendingSession
++
++    Timer {
++        id: submitLogin
++        interval: 680
++        onTriggered: {
++            sddm.login(inputContainer.pendingUser, password.text, inputContainer.pendingSession)
++            password.clear()
++        }
++    }
+ 
+     function triggerLogin() {
++        if (root.signingIn || (!password.length && config.AllowEmptyPassword !== "true") || !username.text)
++            return
+         var typedUser = username.text
+         var targetUser = typedUser
+ 
+@@ -37,7 +50,11 @@
+             }
+         }
+ 
+-        sddm.login(targetUser, password.text, sessionSelect.selectedSession)
++        failed = false
++        pendingUser = targetUser
++        pendingSession = sessionSelect.selectedSession
++        root.signingIn = true
++        submitLogin.start()
+     }
+ 
+     Item {
+@@ -257,14 +274,28 @@
+             selectByMouse: true
+             renderType: Text.QtRendering
+ 
++            onTextEdited: usernameBounce.restart()
++            transform: Translate { id: usernameOffset }
++            SequentialAnimation {
++                id: usernameBounce
++                NumberAnimation {
++                    target: usernameOffset; property: "y"; from: 0; to: -4
++                    duration: 80; easing.type: Easing.OutQuad
++                }
++                NumberAnimation {
++                    target: usernameOffset; property: "y"; to: 0
++                    duration: 185; easing.type: Easing.OutBounce
++                }
++            }
++
+             onFocusChanged:{
+                 if(focus)
+                     selectAll()
+             }
+ 
+-            background: Rectangle {
+-                color: config.LoginFieldBackgroundColor
+-                opacity: 0.2
++            background: FieldGlass {
++                wallpaper: root.fieldWallpaper
++                tint: config.LoginFieldBackgroundColor
+                 border.color: "transparent"
+                 border.width: parent.activeFocus ? 2 : 1
+                 radius: config.RoundCorners || 0
+@@ -382,17 +413,32 @@
+             font.bold: true
+             color: config.PasswordFieldTextColor
+             focus: config.PasswordFocus == "true" ? true : false
+-            echoMode: passwordIcon.checked ? TextInput.Normal : TextInput.Password
++            readOnly: root.signingIn
++            echoMode: !root.signingIn && passwordIcon.checked ? TextInput.Normal : TextInput.Password
+             placeholderText: config.TranslatePlaceholderPassword || textConstants.password
+             placeholderTextColor: config.PlaceholderTextColor
+             passwordCharacter: "•"
+-            passwordMaskDelay: config.HideCompletePassword == "true" ? undefined : 1000
++            passwordMaskDelay: 0
++            onTextEdited: passwordBounce.restart()
++
++            transform: Translate { id: passwordOffset }
++            SequentialAnimation {
++                id: passwordBounce
++                NumberAnimation {
++                    target: passwordOffset; property: "y"; from: 0; to: -4
++                    duration: 75; easing.type: Easing.OutQuad
++                }
++                NumberAnimation {
++                    target: passwordOffset; property: "y"; to: 0
++                    duration: 190; easing.type: Easing.OutBounce
++                }
++            }
+             renderType: Text.QtRendering
+             selectByMouse: true
+ 
+-            background: Rectangle {
+-                color: config.PasswordFieldBackgroundColor
+-                opacity: 0.2
++            background: FieldGlass {
++                wallpaper: root.fieldWallpaper
++                tint: config.PasswordFieldBackgroundColor
+                 border.color: "transparent"
+                 border.width: parent.activeFocus ? 2 : 1
+                 radius: config.RoundCorners || 0
+@@ -559,6 +605,8 @@
+         target: sddm
+         function onLoginSucceeded() {}
+         function onLoginFailed() {
++            root.signingIn = false
++            password.forceActiveFocus()
+             failed = true
+             resetError.running ? resetError.stop() && resetError.start() : resetError.start()
+         }

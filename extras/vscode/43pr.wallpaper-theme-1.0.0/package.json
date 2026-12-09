@@ -1,0 +1,19 @@
+{
+  "name": "wallpaper-theme",
+  "publisher": "43pr",
+  "displayName": "43PR Wallpaper",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "43PR Wallpaper",
+        "uiTheme": "vs-dark",
+        "path": "./theme.json",
+        "_watch": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "themeType": "minimal",
+  "trailEnabled": true,
+  "themeOverrides": {
+    "sekai": {
+      "opacity": 0.6,
+      "radius": 6,
+      "stroke": 2,
+      "shadow": 8
+    },
+    "minimal": {
+      "opacity": 0.7
+    }
+  },
+  "tiltStrength": 5,
+  "settingsScale": 1,
+  "shellAnimationFps": 144,
+  "bgAlpha": 0.7,
+  "radius": 16,
+  "borderOpacity": 1,
+  "hyprBorderStyle": "full",
+  "hideSettingsIcons": false,
+  "bgImageEnabled": false,
+  "bgImageOpacity": 1,
+  "bgImageBlur": 0,
+  "bgImageFadeTop": 1,
+  "bgImageFadeBottom": 0
+}

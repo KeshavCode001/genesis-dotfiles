@@ -1,0 +1,29 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+ShellRoot {
+    FileView {
+        path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/43pr/effective-palette.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let colors;
+            try { colors = JSON.parse(text()); } catch (_) { return; }
+            if (!colors.qs_accent || !colors.qs_bg_panel) return;
+            ThemeBackend.genesisPalette = {
+                base: colors.qs_bg_panel, mantle: colors.qs_bg_card, crust: colors.qs_bg,
+                surface0: colors.qs_bg_card, surface1: colors.qs_track_bg, surface2: colors.qs_border,
+                overlay0: colors.qs_border, overlay1: colors.qs_text_faint, overlay2: colors.qs_text_dim,
+                text: colors.qs_text, subtext0: colors.qs_text_faint, subtext1: colors.qs_text_dim,
+                blue: colors.qs_accent, mauve: colors.qs_accent, sapphire: colors.qs_accent2,
+                pink: colors.qs_accent2, teal: colors.qs_accent2, peach: colors.qs_accent2,
+                yellow: colors.qs_accent2, green: colors.qs_ok, red: colors.qs_danger, maroon: colors.qs_danger
+            };
+        }
+    }
+    Loader {
+        active: Config.rawSettings.general?.quickactions !== false
+        sourceComponent: Floating {}
+    }
+}

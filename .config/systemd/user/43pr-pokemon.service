@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync the desktop Pokémon with the current team leader
+ConditionEnvironment=WAYLAND_DISPLAY
+ConditionFileIsExecutable=%h/.local/bin/poke-leader-shimeji
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/43pr-pokemon/venv/bin:%h/.local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/poke-leader-shimeji

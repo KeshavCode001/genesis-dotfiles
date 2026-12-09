@@ -1,0 +1,151 @@
+
+body:is(.theme-dark, .theme-light) {
+  --genesis-panel-surface: color-mix(in srgb, var(--background-secondary) 48%, transparent);
+  --genesis-panel-radius: 8px;
+  --genesis-panel-edge: 1px;
+  --genesis-panel-depth: 1px;
+  --genesis-panel-shadow: #d5c871;
+}
+body:is(.theme-dark, .theme-light) .workspace::before {
+  content: none !important;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) .app-container {
+  box-sizing: border-box;
+  padding: 6px;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) .status-bar {
+  right: 6px;
+  bottom: 6px;
+}
+body:is(.theme-dark, .theme-light) .workspace-tabs > .workspace-tab-header-container {
+  margin: 4px 4px 6px;
+}
+body:is(.theme-dark, .theme-light) .mod-root .workspace-tab-header-container {
+  box-sizing: border-box;
+  min-height: max(44px, var(--header-height, 44px));
+  padding-inline: 6px;
+  align-items: center;
+  min-width: 0;
+}
+body:is(.theme-dark, .theme-light) .mod-root .workspace-tabs .workspace-tab-header-container-inner {
+  box-sizing: border-box;
+  min-height: 0;
+  align-self: stretch;
+  padding-block: 2px;
+  align-items: center;
+}
+body:is(.theme-dark, .theme-light) .mod-root .workspace-tab-header-container-inner > .workspace-tab-header {
+  box-sizing: border-box;
+  align-self: stretch;
+  height: auto;
+  padding-block: 1px;
+}
+body:is(.theme-dark, .theme-light).is-hidden-frameless:not(.is-fullscreen) .titlebar-button-container.mod-right {
+  margin-top: 6px;
+  margin-right: 8px;
+}
+body:is(.theme-dark, .theme-light) .workspace-tabs > .workspace-tab-container {
+  margin: 0 4px 4px;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar) {
+  border-radius: var(--genesis-panel-radius);
+  box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar):hover {
+  box-shadow:
+    inset calc(-1 * var(--genesis-panel-depth)) calc(-1 * var(--genesis-panel-depth)) var(--genesis-panel-shadow),
+    inset var(--genesis-panel-edge) var(--genesis-panel-edge) var(--interactive-accent) !important;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) :is(
+  .workspace-ribbon.mod-primary .sidebar-toggle-button, .sidebar-toggle-button.mod-left
+) {
+  display: none !important;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) .workspace-ribbon.mod-primary {
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin-block: 4px 2px !important;
+  padding-block-start: 6px !important;
+  border-inline-end: 0 !important;
+  background: var(--genesis-panel-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--background-modifier-border) !important;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) .workspace-ribbon.mod-primary::before {
+  content: none !important;
+}
+body:is(.theme-dark, .theme-light):not(.is-mobile) .workspace-ribbon.mod-primary:is(:hover, :focus-within) {
+  box-shadow: inset 0 0 0 1px var(--interactive-accent) !important;
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-ribbon .clickable-icon, .sidebar-toggle-button > .clickable-icon) {
+  border-radius: var(--genesis-panel-radius);
+}
+body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  outline: none;
+}
+body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header-inner {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header.is-active .workspace-tab-header-inner {
+  background-color: var(--background-modifier-hover) !important;
+}
+body:is(.theme-dark, .theme-light) .workspace-ribbon .clickable-icon:is(:hover, :focus-visible):not(.sidebar-toggle-button *),
+body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header:is(:hover, :focus-visible) .workspace-tab-header-inner {
+  border-radius: var(--genesis-panel-radius);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent) !important;
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-tab-header-container, .workspace-tab-container) {
+  position: relative;
+  border-radius: var(--genesis-panel-radius) !important;
+  background-color: var(--genesis-panel-surface) !important;
+  box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+}
+/* Paint the editor surface once, on the tab container. */
+body:is(.theme-dark, .theme-light) .mod-root .workspace-tab-container :is(
+  .workspace-leaf-content, .view-content, .markdown-source-view, .markdown-preview-view
+),
+body:is(.theme-dark, .theme-light) .mod-root .workspace-tab-container .workspace-leaf-content > .view-header {
+  background-color: transparent !important;
+}
+body:is(.theme-dark, .theme-light) .workspace-tab-header-container:is(:hover, :focus-within) {
+  box-shadow:
+    inset calc(-1 * var(--genesis-panel-depth)) calc(-1 * var(--genesis-panel-depth)) var(--genesis-panel-shadow),
+    inset var(--genesis-panel-edge) var(--genesis-panel-edge) var(--interactive-accent) !important;
+}
+body:is(.theme-dark, .theme-light) .workspace-tab-container:hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-sizing: border-box;
+  background: transparent;
+  border: solid var(--interactive-accent);
+  border-width: var(--genesis-panel-edge) var(--genesis-panel-depth)
+    var(--genesis-panel-depth) var(--genesis-panel-edge);
+  border-right-color: var(--genesis-panel-shadow);
+  border-bottom-color: var(--genesis-panel-shadow);
+  border-radius: inherit;
+}
+body:is(.theme-dark, .theme-light) .mod-left-split .workspace-tab-container:hover {
+  outline: max(1px, var(--genesis-panel-edge)) solid var(--interactive-accent) !important;
+  outline-offset: -2px;
+}
+body:is(.theme-dark, .theme-light) .mod-left-split .workspace-tab-container:hover::after {
+  content: none;
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-tab-header, .modal, .prompt, .menu, .empty-state-action) {
+  border-radius: var(--genesis-panel-radius) !important;
+}
+body:is(.theme-dark, .theme-light) .empty-state-action:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-accent);
+}

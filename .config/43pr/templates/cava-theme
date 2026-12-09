@@ -1,0 +1,5 @@
+[color]
+gradient = 1
+gradient_color_1 = '{{qs_accent|accenttone=-0.10}}'
+gradient_color_2 = '{{qs_accent|accenttone=0}}'
+gradient_color_3 = '{{qs_accent|accenttone=0.08}}'

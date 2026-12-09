@@ -1,0 +1,4 @@
+window { location: center; anchor: center; width: 1088px; x-offset: 0px; y-offset: 0px; border: 2px solid; }
+listview { lines: 9; }
+window, inputbar, element, button, textbox, error-message { border-radius: 40px; }
+imagebox { enabled: true; }

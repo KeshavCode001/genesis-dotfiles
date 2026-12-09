@@ -1,0 +1,287 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.Asura
+import qs.Modules
+import qs.Services
+
+Item {
+    id: root
+    required property string equalizerScript
+    property bool sekai: false
+    signal hideMenu()
+    implicitWidth: 515
+    implicitHeight: playback.implicitHeight + 246
+    property bool showLyrics: false
+    property string localText: ""
+    property real eqEntrance: 0
+    property real eqSweep: -3
+    property var eq: ({})
+    readonly property string activePreset: eq.preset ?? ""
+    property string eqStatus: ""
+    readonly property var player: PlayerService.activePlayer
+
+    function revealEq() {
+        eqIntro.restart();
+        pulse.restart();
+    }
+
+    onShowLyricsChanged: if (!showLyrics) revealEq()
+    Component.onCompleted: revealEq()
+    NumberAnimation {
+        id: eqIntro
+        target: root
+        property: "eqEntrance"
+        from: 0
+        to: 1
+        duration: 740
+        easing.type: Easing.OutExpo
+    }
+    NumberAnimation {
+        id: pulse
+        target: root
+        property: "eqSweep"
+        from: -3
+        to: 13
+        duration: 740
+        easing.type: Easing.OutCubic
+    }
+
+    FileDialog {
+        id: chooser
+        title: "Open lyrics"
+        nameFilters: ["Lyrics (*.lrc *.txt)"]
+        onAccepted: {
+            localLyrics.path = selectedFile;
+        }
+    }
+
+    FileView {
+        id: localLyrics
+        onLoaded: if (path) root.localText = text()
+        onLoadFailed: function(error) {
+            if (!path) return;
+            root.localText = "";
+            lyricView.status = "Could not read the lyrics file.";
+        }
+    }
+
+    Process {
+        id: eqState
+        command: ["bash", root.equalizerScript, "get"]
+        Component.onCompleted: running = true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.eq = JSON.parse(text); } catch (_) {}
+            }
+        }
+    }
+
+    function setBand(band, gain) {
+        if (eqApply.running) return;
+        eqApply.command = ["bash", "-c", 'bash "$1" set_band "$2" "$3" && bash "$1" apply',
+            "equalizer", equalizerScript, String(band), String(Math.round(gain))];
+        eqApply.running = true;
+    }
+
+    Process {
+        id: eqApply
+        onExited: code => {
+            root.eqStatus = code === 0 ? "" : "Could not apply the equalizer.";
+            eqState.running = true;
+            if (code === 0) pulse.restart();
+        }
+    }
+
+    component TabButton: Button {
+        id: button
+        checkable: false
+        property bool selected: false
+        horizontalPadding: 12
+        contentItem: Text {
+            text: button.text
+            color: button.selected ? Colors.cfg.on_primary : button.enabled ? Colors.cfg.text : Colors.cfg.textSecondary
+            verticalAlignment: Text.AlignVCenter
+            font.family: "Monocraft"
+        }
+        background: Rectangle {
+            radius: Config.effectiveMenuRadius
+            color: button.selected ? Colors.cfg.primary : button.hovered
+                ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 7
+
+        PlayerMenu {
+            id: playback
+            Layout.fillWidth: true
+            Layout.preferredHeight: implicitHeight
+            onHideMenu: root.hideMenu()
+        }
+
+        RowLayout {
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            TabButton { text: "Equalizer"; selected: !root.showLyrics; onClicked: root.showLyrics = false }
+            TabButton { text: "Lyrics"; selected: root.showLyrics; onClicked: root.showLyrics = true }
+            Item { Layout.fillWidth: true }
+            TabButton {
+                text: "Reload Spotify lyrics"
+                visible: root.showLyrics && lyricView.spotify
+                enabled: lyricView.title !== ""
+                onClicked: {
+                    localLyrics.path = "";
+                    root.localText = "";
+                    lyricView.reload();
+                }
+            }
+            TabButton { text: "Open file"; visible: root.showLyrics; onClicked: chooser.open() }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.margins: 16
+            Layout.topMargin: 0
+            radius: Config.effectiveMenuRadius
+            color: Qt.alpha(Colors.cfg.surfaceContainer, 0.5)
+
+            ColumnLayout {
+                visible: !root.showLyrics
+                anchors.fill: parent
+                anchors.margins: 12
+
+                Row {
+                    id: bands
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 2
+                    Repeater {
+                        model: ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+                        ColumnLayout {
+                            required property string modelData
+                            required property int index
+                            width: (bands.width - 9 * bands.spacing) / 10
+                            height: bands.height
+                            spacing: 2
+                            opacity: root.eqEntrance
+                            readonly property real glow: Math.max(0, 1 - Math.abs(index - root.eqSweep) / 2)
+                            transform: Translate { y: (25 + index * 7) * (1 - root.eqEntrance) }
+                            Slider {
+                                id: gain
+                                Layout.fillHeight: true
+                                Layout.preferredWidth: 24
+                                Layout.alignment: Qt.AlignHCenter
+                                from: -12
+                                to: 12
+                                stepSize: 1
+                                orientation: Qt.Vertical
+                                enabled: !eqApply.running
+                                readonly property real savedGain: Number(root.eq["b" + (index + 1)] ?? 0)
+                                property real animatedGain: savedGain
+                                Behavior on animatedGain {
+                                    enabled: !gain.pressed
+                                    NumberAnimation { duration: 380; easing.type: Easing.OutQuart }
+                                }
+                                value: animatedGain
+                                onPressedChanged: if (!pressed && value !== savedGain) root.setBand(index + 1, value)
+                                onMoved: if (!pressed && value !== savedGain) root.setBand(index + 1, value)
+                                background: Rectangle {
+                                    x: (gain.width - width) / 2
+                                    y: gain.topPadding
+                                    width: 7
+                                    height: gain.availableHeight
+                                    radius: width / 2
+                                    color: Colors.cfg.surfaceContainerHigh
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: parent.height * gain.position
+                                        radius: parent.radius
+                                        color: Qt.tint(Colors.cfg.primary, Qt.alpha(Colors.cfg.text, glow * 0.32))
+                                    }
+                                }
+                                handle: Rectangle {
+                                    width: 14
+                                    height: width
+                                    radius: width / 2
+                                    x: (gain.width - width) / 2
+                                    y: gain.topPadding + (gain.availableHeight - height) * gain.visualPosition
+                                    color: Colors.cfg.primary
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: parent.width + 10 * glow
+                                        height: width
+                                        radius: width / 2
+                                        color: Qt.alpha(Colors.cfg.primary, glow * 0.23)
+                                        z: -1
+                                    }
+                                }
+                                ToolTip.visible: hovered || pressed
+                                ToolTip.text: modelData + " Hz · " + (value > 0 ? "+" : "") + value + " dB"
+                            }
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: modelData
+                                color: Colors.cfg.textSecondary
+                                font.family: "Monocraft"
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    Repeater {
+                        model: ["Flat", "Bass", "Treble", "Vocal", "Pop", "Rock", "Jazz", "Classic"]
+                        TabButton {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            text: modelData
+                            selected: root.activePreset === modelData
+                            enabled: !eqApply.running
+                            onClicked: {
+                                eqApply.command = ["bash", root.equalizerScript, "preset", modelData];
+                                eqApply.running = true;
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: root.eqStatus !== ""
+                    text: root.eqStatus
+                    color: Colors.cfg.textSecondary
+                    font.family: "Monocraft"
+                }
+            }
+
+            GenesisLyrics {
+                id: lyricView
+                visible: root.showLyrics
+                active: visible
+                anchors.fill: parent
+                anchors.margins: 12
+                player: root.player
+                sekai: root.sekai
+                typeface: "Monocraft"
+                textSize: 22
+                accent: Colors.cfg.primary
+                ink: Colors.cfg.text
+                localText: root.localText
+                onTrackChanged: {
+                    localLyrics.path = "";
+                    root.localText = "";
+                }
+            }
+        }
+    }
+}

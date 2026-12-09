@@ -1,0 +1,975 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Shapes
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Wayland
+import qs.Modules
+import qs.Modules.Bar.Menus
+import qs.Modules.Bar.Menus.ControlPanel
+import qs.Modules.OSD
+import qs.Asura
+
+ShellRoot {
+    id: root
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
+    readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"
+    property url wallpaperFolder: "file://" + encodeURI(home + "/Pictures/Wallpapers")
+    readonly property real panelOpacity: (preferences.opacity ?? 70) / 100
+    readonly property real panelTint: (preferences.tint ?? 15) / 100
+    property int windowRadius: 8
+    readonly property int systemRadius: Math.max(0, Math.min(36,
+        sekai ? (preset.radius ?? 4) : windowRadius))
+
+    FileView {
+        path: root.configHome + "/quickshell/state/performance.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.windowRadius = JSON.parse(text()).look?.rounding ?? 8; } catch (_) {}
+        }
+    }
+    property var appearance: ({})
+    readonly property bool sekai: appearance.themeType === "sekai"
+    readonly property var preset: appearance.themeOverrides?.sekai ?? ({})
+    readonly property color panelFill: Qt.alpha(
+        Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), panelOpacity)
+    property string menu: ""
+    property string contextPage: ""
+    onMenuChanged: contextPage = ""
+    property bool closing: false
+    property string tab: "dashboard"
+    property var screen: null
+    property var geometry: ({})
+    property var preferences: ({})
+    readonly property bool side: preferences.position === "left" || preferences.position === "right"
+    readonly property bool fromIslandSide: side && preferences.style === "islands" && (preferences.popupPlacement ?? "bar") === "bar"
+    readonly property bool centered: preferences.popupPlacement === "center" || (side && !fromIslandSide)
+    readonly property bool rightSide: preferences.position === "right"
+    readonly property bool fromBottom: preferences.popupPlacement === "bottom"
+    readonly property bool bottom: fromBottom || preferences.position === "bottom"
+
+    readonly property var wallpaperTransitions: ["outer", "grow", "fade", "wipe", "wave", "none"]
+    property string wallpaperTransition: "outer"
+    property int loopHold: 300
+    property bool repeatEnding: false
+
+    FileView {
+        path: root.cacheHome + "/43pr/wallpaper-view.json"
+        onLoaded: {
+            try {
+                const view = JSON.parse(text());
+                root.wallpaperSharpness = view.sharpness ?? "standard";
+                root.repeatEnding = view.loopConfigured && Number(view.hold) > 0;
+                root.loopHold = root.repeatEnding ? Number(view.hold) : 300;
+            } catch (_) {}
+        }
+    }
+
+    property string wallpaperProvider: "Local"
+    readonly property bool onlineWallpapers: wallpaperProvider !== "Local"
+    property string wallpaperSharpness: "standard"
+    property string wallpaperFilter: "original"
+    readonly property var wallpaperFilters: [
+        ["Original", "original"], ["Monochrome", "monochrome"], ["Noir", "noir"],
+        ["Duotone", "duotone"], ["Color wash", "wash"], ["Vibrant", "vibrant"]
+    ]
+
+    FileView {
+        path: root.configHome + "/quickshell/hyprquickpaper/settings.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.wallpaperTransition = JSON.parse(text()).transition ?? "outer"; } catch (_) {}
+        }
+    }
+
+    FontLoader { source: "Asura/fonts/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf" }
+
+    Variants {
+        model: Quickshell.screens
+        NotificationToast {
+            required property var modelData
+            screen: modelData
+            primary: Colors.cfg.primary
+            secondary: Colors.cfg.secondary
+            background: Colors.cfg.background
+            surfaceContainer: Colors.cfg.surfaceContainer
+            on_primary: Colors.cfg.on_primary
+            text: Colors.cfg.text
+            onNotificationClicked: root.toggle("control", "notifications")
+        }
+    }
+
+    FileView {
+        path: root.configHome + "/quickshell/state/waybar.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.preferences = JSON.parse(text()); } catch (_) {}
+        }
+    }
+
+    FileView {
+        path: root.configHome + "/quickshell/state/hub.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.appearance = JSON.parse(text()); } catch (_) {}
+        }
+    }
+
+    FileView {
+        path: root.configHome + "/quickshell/hyprquickpaper/config.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const path = JSON.parse(text()).wallpaper_path.replaceAll("$HOME", root.home);
+                root.wallpaperFolder = "file://" + path.split("/").map(encodeURIComponent).join("/");
+            } catch (_) {}
+        }
+    }
+
+    FileView {
+        id: activeWallpaper
+        path: root.cacheHome + "/43pr/last-wallpaper"
+        watchChanges: true
+        onFileChanged: reload()
+    }
+
+    function closeMenu() {
+        contextPage = "";
+        query.pending = "";
+        if (menu !== "") closing = true;
+    }
+
+    function toggle(name, preferredTab) {
+        Quickshell.execDetached(["pkill", "-TERM", "-x", "rofi"]);
+        if (!closing && menu === name && (name !== "control" || tab === preferredTab)) {
+            closeMenu();
+            return;
+        }
+        if (closing && menu !== "") {
+            tab = preferredTab;
+            menu = name;
+            closing = false;
+            return;
+        }
+        tab = preferredTab;
+        const focused = Hyprland.focusedMonitor?.screen ?? Quickshell.screens[0];
+        if (!focused) return;
+        if (screen !== focused) geometry = {};
+        screen = focused;
+        menu = name;
+        query.pending = name;
+        query.running = true;
+    }
+
+    Process {
+        id: query
+        property string pending: ""
+        command: ["hyprctl", "-j", "layers"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!query.pending) return;
+                let outputs = {};
+                try {
+                    outputs = JSON.parse(text);
+                } catch (_) {}
+
+                if (!root.screen) return;
+                const levels = outputs[root.screen.name]?.levels ?? {};
+                root.geometry = {};
+                for (const key of Object.keys(levels)) {
+                    const bar = levels[key].find(layer => layer.namespace === "waybar");
+                    if (bar) {
+                        root.geometry = bar;
+                        break;
+                    }
+                }
+                query.pending = "";
+            }
+        }
+    }
+
+    IpcHandler {
+        target: "barpopups"
+        function calendar(): void { root.toggle("control", "dashboard") }
+        function wifi(): void { root.toggle("wifi", "") }
+        function bluetooth(): void { root.toggle("bluetooth", "") }
+        function media(): void { root.toggle("media", "") }
+        function timer(): void { root.toggle("control", "timer") }
+        function tasks(): void { root.toggle("control", "dashboard") }
+        function notifications(): void { root.toggle("control", "notifications") }
+        function power(): void { root.toggle("power", "") }
+        function volume(): void { root.toggle("volume", "") }
+        function wallpapers(): void { root.toggle("wallpapers", "") }
+        function close(): void { root.closeMenu() }
+    }
+
+    LazyLoader {
+        active: root.menu !== ""
+        PanelWindow {
+            screen: root.screen
+            anchors { top: true; right: true; bottom: true; left: true }
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: (root.centered || (root.fromBottom && root.preferences.position !== "bottom"))
+                ? "43pr-asura-popups" : "43pr-asura-popups-attached"
+            WlrLayershell.keyboardFocus: root.closing ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+            FocusScope {
+                anchors.fill: parent
+                focus: true
+                Keys.onEscapePressed: {
+                    if (root.contextPage !== "") root.contextPage = "";
+                    else root.closeMenu();
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    visible: root.contextPage !== ""
+                    color: "#30000000"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        if (root.contextPage !== "") root.contextPage = "";
+                        else root.closeMenu();
+                    }
+                }
+                Item {
+                    id: viewport
+                    width: panel.width
+                    height: panel.height
+                    x: root.fromIslandSide ? (root.rightSide ? parent.width - panel.sideDepth - width : panel.sideDepth)
+                        : (parent.width - width) / 2
+                    y: root.centered || root.fromIslandSide ? (parent.height - height) / 2
+                        : root.bottom ? parent.height - panel.barDepth + panel.seamOverlap - height : panel.barDepth - panel.seamOverlap
+                    clip: true
+
+                    Item {
+                        id: panel
+                        readonly property real sideDepth: root.geometry.w ?? 56
+                        readonly property real barDepth: root.fromBottom && root.preferences.position !== "bottom" ? 0
+                            : root.geometry.h === undefined ? 56
+                            : root.bottom ? root.screen.y + root.screen.height - root.geometry.y
+                            : root.geometry.y + root.geometry.h - root.screen.y
+                        readonly property real seamOverlap: !root.centered && (!root.fromBottom || root.preferences.position === "bottom")
+                            && root.sekai && root.preferences.style === "strip"
+                            && (root.preset.stroke ?? 3) > 0
+                            ? (root.preset.stroke ?? 3) + (root.bottom ? 0 : (root.preset.shadow ?? 5)) : 0
+                        readonly property real shoulder: root.centered ? 0 : Math.min(22, width / 12)
+                        readonly property real zoom: Math.max(0.1, Math.min(1.28,
+                            (width - 2 * shoulder - 20) / content.width,
+                            (height - 65) / content.height))
+                        property real entrance: 0
+                        width: Math.min(viewport.parent.width - 16, 1392, root.fromIslandSide ? viewport.parent.width - sideDepth - 16 : root.centered ? viewport.parent.width : (root.geometry.w ?? viewport.parent.width))
+                        height: Math.min(Math.max(1, viewport.parent.height - (root.fromIslandSide ? 16 : barDepth)), 660)
+                        x: root.fromIslandSide ? (root.rightSide ? 1 : -1) * width * (1 - reveal) : 0
+                        y: root.centered || root.fromIslandSide ? 0 : (root.bottom ? 1 : -1) * height * (1 - reveal)
+                        opacity: root.centered ? entrance : 1
+                        readonly property real reveal: Math.min(1, 1 - Math.pow(1 - entrance, 3))
+                        Component.onCompleted: animate()
+                        function animate() {
+                            motion.stop();
+                            motion.from = entrance;
+                            motion.to = root.closing ? 0 : 1;
+                            motion.duration = Math.max(1, Math.round((root.centered ? 220 : 420)
+                                * Math.abs(motion.to - entrance)));
+                            motion.start();
+                        }
+                        Connections {
+                            target: root
+                            function onClosingChanged() {
+                                if (root.menu !== "") panel.animate();
+                            }
+                        }
+                        NumberAnimation {
+                            id: motion
+                            target: panel
+                            property: "entrance"
+                            easing.type: root.centered ? Easing.OutCubic : Easing.Linear
+                            onFinished: {
+                                if (root.closing) {
+                                    root.menu = "";
+                                    root.closing = false;
+                                }
+                            }
+                        }
+
+                        // Draw a curved shoulder on each end of the shared edge.
+                        Shape {
+                            anchors.fill: parent
+                            visible: !root.centered && !root.fromIslandSide
+                            transform: Scale {
+                                origin.y: panel.height / 2
+                                yScale: root.bottom ? -1 : 1
+                            }
+                            ShapePath {
+                                strokeWidth: -1
+                                fillColor: root.panelFill
+                                PathSvg {
+                                    path: {
+                                        const w = panel.width;
+                                        const h = panel.height;
+                                        const c = panel.shoulder;
+                                        const r = Math.min(root.systemRadius, h / 3, w / 4);
+                                        return `M 0 0 H ${w} Q ${w - c} 0 ${w - c} ${c}
+                                                  V ${h - r} Q ${w - c} ${h} ${w - c - r} ${h}
+                                                  H ${c + r} Q ${c} ${h} ${c} ${h - r}
+                                                  V ${c} Q ${c} 0 0 0 Z`;
+                                    }
+                                }
+                            }
+                            ShapePath {
+                                fillColor: "transparent"
+                                strokeWidth: root.sekai ? (root.preset.stroke ?? 3) : -1
+                                strokeColor: root.bottom ? Colors.cfg.primary : Colors.cfg.secondary
+                                PathSvg {
+                                    path: {
+                                        const c = panel.shoulder;
+                                        const w = panel.width;
+                                        const h = panel.height;
+                                        const inset = (root.preset.stroke ?? 3) / 2;
+                                        const l = c + inset;
+                                        const r = Math.max(inset, root.preset.radius ?? 4);
+                                        return `M ${inset} 0 Q ${l} 0 ${l} ${c}
+                                            V ${h-r-inset} Q ${l} ${h-inset} ${l+r} ${h-inset}
+                                            H ${w-l-r} Q ${w-l} ${h-inset} ${w-l} ${h-r-inset}
+                                            V ${c} Q ${w-l} 0 ${w-inset} 0`;
+                                    }
+                                }
+                            }
+                            ShapePath {
+                                strokeWidth: -1
+                                fillColor: root.bottom ? Colors.cfg.primary : Colors.cfg.secondary
+                                PathSvg {
+                                    path: {
+                                        const seam = panel.seamOverlap;
+                                        if (seam <= 0) return "";
+                                        const c = panel.shoulder;
+                                        const w = panel.width;
+                                        const stroke = root.preset.stroke ?? 3;
+                                        return `M 0 0 Q ${c + stroke} 0 ${c + stroke} ${c}
+                                            H ${c} Q ${c} ${seam} 0 ${seam} Z
+                                            M ${w} 0 Q ${w-c-stroke} 0 ${w-c-stroke} ${c}
+                                            H ${w-c} Q ${w-c} ${seam} ${w} ${seam} Z`;
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: root.centered || root.fromIslandSide
+                            radius: root.systemRadius
+                            color: root.panelFill
+                        }
+                        MouseArea { anchors.fill: parent }
+
+                        Item {
+                            id: overviewFrame
+                            anchors.fill: parent
+                            anchors.leftMargin: panel.shoulder + 8
+                            anchors.rightMargin: panel.shoulder + 8
+                            anchors.topMargin: 7
+                            anchors.bottomMargin: 7
+                            clip: true
+                            layer.enabled: root.contextPage !== ""
+                            layer.effect: MultiEffect {
+                                autoPaddingEnabled: false
+                                maskEnabled: true
+                                maskInverted: true
+                                maskSource: overviewCutout
+                            }
+                            Item {
+                                id: overviewContent
+                                anchors.fill: parent
+                                Row {
+                                    id: navigation
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    transformOrigin: Item.Top
+                                    scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
+                                    spacing: 7
+                                    Repeater {
+                                        model: [
+                                            ["control", "dashboard", "Overview"], ["media", "", "Media"],
+                                            ["wifi", "", "Wi-Fi"], ["bluetooth", "", "Bluetooth"],
+                                            ["volume", "", "Audio"], ["display", "", "Display"], ["control", "timer", "Timer"],
+                                            ["control", "notifications", "Notifications"], ["wallpapers", "", "Wallpapers"],
+                                            ["power", "", "Power"]
+                                        ]
+                                        Button {
+                                            id: tool
+                                            required property var modelData
+                                            readonly property bool selected: root.menu === modelData[0]
+                                                && (modelData[0] !== "control" || root.tab === modelData[1])
+                                            text: modelData[2]
+                                            horizontalPadding: 10
+                                            implicitHeight: 32
+                                            contentItem: Text {
+                                                text: tool.text
+                                                font.family: "Monocraft"
+                                                font.pixelSize: 14
+                                                color: tool.selected ? Colors.cfg.on_primary : Colors.cfg.text
+                                                verticalAlignment: Text.AlignVCenter
+                                            }
+                                            background: Rectangle {
+                                                radius: root.systemRadius
+                                                border.width: root.sekai ? 1 : 0
+                                                border.color: Colors.cfg.primary
+                                                color: tool.selected ? Colors.cfg.primary : tool.hovered
+                                                    ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                            }
+                                            onClicked: {
+                                                root.tab = modelData[1];
+                                                root.menu = modelData[0];
+                                            }
+                                        }
+                                    }
+                                }
+                                Row {
+                                    id: wallpaperSource
+                                    visible: root.menu === "wallpapers"
+                                    anchors.top: navigation.bottom
+                                    anchors.topMargin: 8
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 5
+
+                                    Repeater {
+                                        model: ["Local", "Wallhaven", "Konachan"]
+                                        Button {
+                                            id: sourceButton
+                                            required property string modelData
+                                            required property int index
+                                            readonly property bool selected: root.wallpaperProvider === modelData
+                                            text: modelData
+                                            font.family: "Monocraft"
+                                            horizontalPadding: 12
+                                            background: Rectangle {
+                                                radius: root.systemRadius
+                                                color: sourceButton.selected ? Colors.cfg.primary : Colors.cfg.surfaceContainer
+                                            }
+                                            contentItem: Text {
+                                                text: sourceButton.text
+                                                font: sourceButton.font
+                                                color: sourceButton.selected ? Colors.cfg.on_primary : Colors.cfg.text
+                                            }
+                                            onClicked: root.wallpaperProvider = modelData
+                                        }
+                                    }
+                                }
+                                Row {
+                                    id: wallpaperAnimations
+                                    visible: root.menu === "wallpapers" && !root.onlineWallpapers
+                                    anchors.top: wallpaperSource.bottom
+                                    anchors.topMargin: 10
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 28
+                                    scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
+                                    transformOrigin: Item.Top
+
+                                    Column {
+                                        spacing: 5
+
+                                        Text {
+                                            text: "Filters"
+                                            font.family: "Monocraft"
+                                            font.pixelSize: 13
+                                            color: Colors.cfg.text
+                                        }
+
+                                        Row {
+                                            spacing: 5
+                                            Repeater {
+                                                model: root.wallpaperFilters
+                                                Button {
+                                                    id: filterChoice
+                                                    required property var modelData
+                                                    readonly property bool selected: root.wallpaperFilter === modelData[1]
+                                                    text: modelData[0]
+                                                    checkable: true
+                                                    checked: selected
+                                                    horizontalPadding: Math.min(12, panel.width / 75)
+                                                    implicitHeight: 30
+                                                    contentItem: Text {
+                                                        text: filterChoice.text
+                                                        font.family: "Monocraft"
+                                                        font.pixelSize: 13
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        color: filterChoice.selected ? Colors.cfg.on_primary : Colors.cfg.text
+                                                    }
+                                                    background: Rectangle {
+                                                        radius: root.systemRadius
+                                                        border.width: 1
+                                                        border.color: Colors.cfg.primary
+                                                        color: filterChoice.selected ? Colors.cfg.primary : filterChoice.hovered
+                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                                    }
+                                                    onClicked: root.wallpaperFilter = modelData[1]
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Column {
+                                        spacing: 5
+
+                                        Text {
+                                            text: "Animations"
+                                            font.family: "Monocraft"
+                                            font.pixelSize: 13
+                                            color: Colors.cfg.text
+                                        }
+
+                                        Row {
+                                            spacing: 5
+                                            Repeater {
+                                                model: root.wallpaperTransitions
+                                                Button {
+                                                    id: animationChoice
+                                                    required property string modelData
+                                                    readonly property bool selected: root.wallpaperTransition === modelData
+                                                    text: modelData[0].toUpperCase() + modelData.slice(1)
+                                                    checkable: true
+                                                    checked: selected
+                                                    horizontalPadding: Math.min(12, panel.width / 75)
+                                                    implicitHeight: 30
+                                                    contentItem: Text {
+                                                        text: animationChoice.text
+                                                        font.family: "Monocraft"
+                                                        font.pixelSize: 13
+                                                        verticalAlignment: Text.AlignVCenter
+                                                        color: animationChoice.selected ? Colors.cfg.on_primary : Colors.cfg.text
+                                                    }
+                                                    background: Rectangle {
+                                                        radius: root.systemRadius
+                                                        border.width: 1
+                                                        border.color: Colors.cfg.primary
+                                                        color: animationChoice.selected ? Colors.cfg.primary : animationChoice.hovered
+                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                                    }
+                                                    onClicked: Quickshell.execDetached(["bash",
+                                                        root.configHome + "/hypr/scripts/wallpaper-picker.sh",
+                                                        "--transition", modelData])
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Row {
+                                    id: liveLoop
+                                    scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
+                                    transformOrigin: Item.Top
+                                    visible: wallpaperAnimations.visible && !root.onlineWallpapers
+                                    anchors.top: wallpaperAnimations.bottom
+                                    anchors.topMargin: 6
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    spacing: 8
+                                    GenesisWallpaperButton {
+                                        cornerRadius: root.systemRadius
+                                        text: root.wallpaperSharpness === "extra" ? "Sharpen : Extra" : "Sharpen : Standard"
+                                        selected: root.wallpaperSharpness === "extra"
+                                        onClicked: root.wallpaperSharpness = selected ? "standard" : "extra"
+                                    }
+                                    Button {
+                                        id: endingToggle
+                                        text: root.repeatEnding ? "Repeat ending · On" : "Repeat ending · Off"
+                                        horizontalPadding: 12
+                                        implicitHeight: 30
+                                        contentItem: Text {
+                                            text: endingToggle.text
+                                            font.family: "Monocraft"
+                                            verticalAlignment: Text.AlignVCenter
+                                            color: root.repeatEnding ? Colors.cfg.on_primary : Colors.cfg.text
+                                        }
+                                        background: Rectangle {
+                                            radius: root.systemRadius
+                                            border.width: 1
+                                            border.color: Colors.cfg.primary
+                                            color: root.repeatEnding ? Colors.cfg.primary : Colors.cfg.surfaceContainer
+                                        }
+                                        onClicked: root.repeatEnding = !root.repeatEnding
+                                    }
+                                    Label {
+                                        visible: root.repeatEnding
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Repeat for (seconds)"
+                                        color: Colors.cfg.text
+                                        font.family: "Monocraft"
+                                    }
+                                    SpinBox {
+                                        id: loopValue
+                                        from: 1
+                                        to: 86400
+                                        value: root.loopHold
+                                        editable: true
+                                        font.family: "Monocraft"
+                                        implicitWidth: 104
+                                        implicitHeight: 30
+                                        leftPadding: 23
+                                        rightPadding: 23
+
+                                        background: Rectangle {
+                                            radius: root.systemRadius
+                                            color: Colors.cfg.surfaceContainer
+                                            border.width: 1
+                                            border.color: loopValue.activeFocus || loopValue.contentItem.activeFocus
+                                                ? Colors.cfg.primary : Qt.alpha(Colors.cfg.primary, 0.45)
+                                        }
+                                        contentItem: TextInput {
+                                            text: loopValue.displayText
+                                            font: loopValue.font
+                                            color: Colors.cfg.text
+                                            selectionColor: Colors.cfg.primary
+                                            selectedTextColor: Colors.cfg.on_primary
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignVCenter
+                                            validator: loopValue.validator
+                                            inputMethodHints: Qt.ImhDigitsOnly
+                                            clip: true
+                                        }
+                                        down.indicator: Text {
+                                            x: 1
+                                            width: 22
+                                            height: loopValue.height
+                                            text: "−"
+                                            font: loopValue.font
+                                            color: loopValue.down.pressed ? Colors.cfg.text : Colors.cfg.primary
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignVCenter
+                                        }
+                                        up.indicator: Text {
+                                            x: loopValue.width - width - 1
+                                            width: 22
+                                            height: loopValue.height
+                                            text: "+"
+                                            font: loopValue.font
+                                            color: loopValue.up.pressed ? Colors.cfg.text : Colors.cfg.primary
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignVCenter
+                                        }
+                                        visible: root.repeatEnding
+                                        onValueModified: root.loopHold = value
+                                    }
+                                }
+                                Item {
+                                    anchors.top: liveLoop.visible ? liveLoop.bottom : wallpaperAnimations.visible ? wallpaperAnimations.bottom : wallpaperSource.visible ? wallpaperSource.bottom : navigation.bottom
+                                    anchors.topMargin: 8
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    clip: true
+                                    Loader {
+                                        id: content
+                                        anchors.centerIn: parent
+                                        readonly property bool onlinePage: root.menu === "wallpapers" && root.onlineWallpapers
+                                        width: onlinePage ? parent.width : root.menu === "media" ? 515 : Math.max(1, item?.implicitWidth || 400)
+                                        height: onlinePage ? parent.height : root.menu === "media" ? 540 : Math.max(1, item?.implicitHeight || 460)
+                                        scale: onlinePage ? 1 : panel.zoom
+                                        sourceComponent: root.menu === "wallpapers" ? (root.onlineWallpapers ? wallhaven : wallpapers)
+                                            : root.menu === "control" ? control : root.menu === "wifi" ? wifi
+                                            : root.menu === "bluetooth" ? bluetooth : root.menu === "power" ? power
+                                            : root.menu === "volume" ? volume : root.menu === "display" ? displaySettings : player
+                                    }
+                                }
+                            }
+                        }
+                        Item {
+                            id: overviewCutout
+                            x: overviewFrame.x
+                            y: overviewFrame.y
+                            width: overviewFrame.width
+                            height: overviewFrame.height
+                            visible: false
+                            layer.enabled: root.contextPage !== ""
+
+                            Rectangle {
+                                x: contextCard.x - overviewFrame.x
+                                y: contextCard.y - overviewFrame.y
+                                width: contextCard.width
+                                height: contextCard.height
+                                radius: contextCard.radius
+                            }
+                        }
+                        Item {
+                            anchors.fill: parent
+                            visible: root.contextPage !== ""
+                            z: 2
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: root.systemRadius
+                                color: "#30000000"
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: root.contextPage = ""
+                            }
+                            Rectangle {
+                                id: contextCard
+                                anchors.centerIn: parent
+                                width: Math.min(parent.width - 36,
+                                    root.contextPage === "display" ? 340 : 392)
+                                height: Math.min(parent.height - 32,
+                                    root.contextPage === "display" ? (contextContent.item?.implicitHeight ?? 164) + 24 : 492)
+                                radius: root.systemRadius
+                                antialiasing: true
+                                color: "transparent"
+
+                                ShaderEffectSource {
+                                    id: contextBackdrop
+                                    visible: false
+                                    sourceItem: root.contextPage !== "" ? overviewContent : null
+                                    sourceRect: Qt.rect(contextCard.x - overviewFrame.x,
+                                        contextCard.y - overviewFrame.y, contextCard.width, contextCard.height)
+                                }
+                                Rectangle {
+                                    id: contextMask
+                                    anchors.fill: parent
+                                    radius: contextCard.radius
+                                    layer.enabled: root.contextPage !== ""
+                                    visible: false
+                                }
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: contextCard.radius
+                                    color: root.panelFill
+                                    border.color: Qt.alpha(Colors.cfg.primary, root.sekai ? 0.85 : 0.32)
+                                    border.width: root.sekai ? 2 : 1
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: contextBackdrop
+                                    blurEnabled: true
+                                    blurMax: 32
+                                    blur: 0.85
+                                    autoPaddingEnabled: false
+                                    maskEnabled: true
+                                    maskSource: contextMask
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                }
+                                Loader {
+                                    id: contextContent
+                                    anchors.fill: parent
+                                    anchors.margins: 12
+                                    active: root.contextPage !== ""
+                                    sourceComponent: root.contextPage === "wifi" ? wifi
+                                        : root.contextPage === "bluetooth" ? bluetooth
+                                        : root.contextPage === "volume" ? volume : displaySettings
+                                }
+                            }
+                        }
+                        GenesisKeycap {
+                            anchors.fill: parent
+                            visible: root.sekai && root.centered
+                            accent: Colors.cfg.primary
+                            secondary: Colors.cfg.secondary
+                            radius: root.systemRadius
+                            stroke: root.preset.stroke ?? 3
+                            depth: root.preset.shadow ?? 5
+                            attached: !root.centered
+                            bottomEdge: root.bottom
+                        }
+                    }
+                }
+
+            }
+        }
+    }
+
+    property int brightness: -1
+    property int nightTemperature: 4000
+    property string displayError: ""
+    property bool nightRequested: false
+
+    Process {
+        id: nightLight
+        running: root.nightRequested
+        command: ["sh", "-c",
+            "if command -v gammastep >/dev/null; then exec gammastep -m wayland -O \"$1\"; fi; "
+            + "exec \"/usr/bin/gammastep\" -m wayland -O \"$1\"", "sh", String(root.nightTemperature)]
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (root.nightRequested && text.trim())
+                    root.displayError = text.trim();
+            }
+        }
+        onExited: code => {
+            if (root.nightRequested) {
+                root.nightRequested = false;
+                if (!root.displayError)
+                    root.displayError = "Night Light stopped (exit " + code + ").";
+            }
+        }
+    }
+
+    Process {
+        id: readBrightness
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/display-brightness.sh", "-m"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const percent = parseInt(text.split(",")[3]);
+                root.brightness = isNaN(percent) ? -1 : percent;
+            }
+        }
+    }
+
+    Component {
+        id: displaySettings
+        Item {
+            implicitWidth: 316
+            implicitHeight: displayLayout.implicitHeight
+            Component.onCompleted: readBrightness.running = true
+
+            ColumnLayout {
+                id: displayLayout
+                anchors.left: parent.left
+                anchors.right: parent.right
+                spacing: 5
+
+                Label {
+                    text: "Display"
+                    font.family: "Monocraft"
+                    font.pixelSize: 14
+                    color: Colors.cfg.primary
+                }
+                Label {
+                    text: root.brightness < 0 ? "Backlight unavailable" : "Brightness · " + brightnessSlider.value + "%"
+                    font.family: "Monocraft"
+                    color: Colors.cfg.text
+                }
+                GenesisDisplaySlider {
+                    cornerRadius: root.systemRadius
+                    id: brightnessSlider
+                    enabled: root.brightness >= 0
+                    from: 1
+                    to: 100
+                    stepSize: 1
+                    value: root.brightness
+                    onMoved: {
+                        root.brightness = value;
+                        applyBrightness.restart();
+                    }
+                    Timer {
+                        id: applyBrightness
+                        interval: 45
+                        onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/display-brightness.sh",
+                            "set", root.brightness + "%"])
+                    }
+                    Component.onDestruction: {
+                        if (applyBrightness.running)
+                            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/display-brightness.sh", "set", root.brightness + "%"]);
+                    }
+                }
+                Button {
+                    id: nightButton
+                    Layout.fillWidth: true
+                    implicitHeight: 29
+                    checkable: true
+                    checked: root.nightRequested
+                    text: checked ? "Night Light on" : "Night Light off"
+                    contentItem: Text {
+                        text: nightButton.text
+                        font.family: "Monocraft"
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        color: nightButton.checked ? Colors.cfg.on_primary : Colors.cfg.text
+                    }
+                    background: Rectangle {
+                        radius: root.systemRadius
+                        color: nightButton.checked ? Colors.cfg.primary
+                            : nightButton.hovered ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surface
+                        border.width: 1
+                        border.color: Qt.alpha(Colors.cfg.primary, 0.32)
+                    }
+                    onToggled: {
+                        root.displayError = "";
+                        root.nightRequested = checked;
+                    }
+                }
+                Label {
+                    text: "Warmth · " + root.nightTemperature + " K"
+                    font.family: "Monocraft"
+                    color: Colors.cfg.text
+                }
+                GenesisDisplaySlider {
+                    cornerRadius: root.systemRadius
+                    enabled: !root.nightRequested
+                    from: 2000
+                    to: 6500
+                    stepSize: 250
+                    value: root.nightTemperature
+                    onMoved: root.nightTemperature = value
+                }
+                Label {
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: root.displayError
+                    wrapMode: Text.Wrap
+                    font.family: "Monocraft"
+                    color: Colors.cfg.text
+                }
+            }
+        }
+    }
+
+    Component {
+        id: control
+        ControlPanel {
+            activeTab: root.tab
+            genesisNightLight: root.nightRequested && nightLight.running
+            onHideMenu: root.closeMenu()
+            onGenesisSettings: page => root.contextPage = page
+            onGenesisToggleNightLight: {
+                root.displayError = "";
+                root.nightRequested = !root.nightRequested;
+            }
+        }
+    }
+    Component { id: wifi; WifiMenu {} }
+    Component { id: bluetooth; BluetoothMenu {} }
+    Component {
+        id: player
+        GenesisMedia {
+            sekai: root.sekai
+            equalizerScript: (Quickshell.env("XDG_DATA_HOME") || root.home + "/.local/share")
+                + "/genesis-upstream/serpantinum/src/quickshell/media/equalizer.sh"
+            onHideMenu: root.closeMenu()
+        }
+    }
+    Component { id: power; BarPowerMenu {} }
+    Component { id: volume; VolumeMenu {} }
+    Component {
+        id: wallhaven
+        GenesisWallhaven {
+            cornerRadius: root.systemRadius
+            provider: root.wallpaperProvider
+            helper: root.configHome + "/quickshell/upstream/"
+                + (provider === "Konachan" ? "konachan.py" : "wallhaven.py")
+            folder: decodeURIComponent(String(root.wallpaperFolder).replace(/^file:\/\//, ""))
+            onSelected: path => Quickshell.execDetached(["bash",
+                root.configHome + "/hypr/scripts/wallpaper-picker.sh", "--asura", path, root.wallpaperFilter, "0", "0", "0", "5", "match", root.wallpaperSharpness])
+        }
+    }
+    Component {
+        id: wallpapers
+        GenesisWallpaperSelector {
+            genesisFolder: root.wallpaperFolder
+            genesisActiveWallpaper: activeWallpaper.loaded ? activeWallpaper.text().trim() : ""
+            onGenesisWallpaperSelected: wallpaper => {
+                const path = decodeURIComponent(String(wallpaper).replace(/^file:\/\//, ""));
+                Quickshell.execDetached(["bash", root.configHome + "/hypr/scripts/wallpaper-picker.sh", "--asura", path, root.wallpaperFilter, "0", "0",
+                    String(root.repeatEnding ? root.loopHold : 0), "5", "match", root.wallpaperSharpness]);
+            }
+        }
+    }
+}

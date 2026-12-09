@@ -1,0 +1,7 @@
+[Unit]
+Description=Restore the desktop Pokémon after the overlay exits
+
+[Timer]
+OnActiveSec=2s
+OnUnitInactiveSec=45s
+Unit=43pr-pokemon.service

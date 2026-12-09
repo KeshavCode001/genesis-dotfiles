@@ -1,0 +1,277 @@
+--- a/source/wayland/view.c
++++ b/source/wayland/view.c
+@@ -31,6 +31,7 @@
+ #include <config.h>
+ #include <errno.h>
+ #include <locale.h>
++#include <math.h>
+ #include <signal.h>
+ #include <stdint.h>
+ #include <stdio.h>
+@@ -413,6 +414,138 @@
+   state->width = distance_get_pixel(width, ROFI_ORIENTATION_HORIZONTAL);
+ }
+ 
++/* Paint the launcher inside its stationary layer surface. The layer edge
++ * stays at the bar seam, so no part of the menu draws over the bar. */
++static gint64 genesis_reveal_started;
++static gboolean genesis_reveal_active;
++static gint64 genesis_close_started;
++static double genesis_close_from;
++static const double GENESIS_REVEAL_USEC = 420000.0;
++
++gboolean genesis_rofi_defer_close(RofiViewState *state) {
++  if (!g_getenv("GENESIS_ROFI_REVEAL") || !genesis_reveal_started) {
++    return FALSE;
++  }
++  const gint64 now = g_get_monotonic_time();
++  if (!genesis_close_started) {
++    genesis_close_started = now;
++    genesis_close_from = MIN(1.0, (now - genesis_reveal_started) / GENESIS_REVEAL_USEC);
++  }
++  if (now - genesis_close_started >= genesis_close_from * GENESIS_REVEAL_USEC) {
++    return FALSE;
++  }
++  widget_queue_redraw(WIDGET(state->main_window));
++  return TRUE;
++}
++int genesis_rofi_reveal_y;
++int genesis_rofi_reveal_height;
++
++static void genesis_reveal(cairo_t *cr, int width, int height) {
++  const char *edge = g_getenv("GENESIS_ROFI_REVEAL");
++  if (edge == NULL) {
++    return;
++  }
++
++  const gint64 now = g_get_monotonic_time();
++  if (genesis_reveal_started == 0) {
++    genesis_reveal_started = now;
++  }
++  const double elapsed = genesis_close_started
++      ? MAX(0.0, genesis_close_from - (now - genesis_close_started) / GENESIS_REVEAL_USEC)
++      : (now - genesis_reveal_started) / GENESIS_REVEAL_USEC;
++  genesis_reveal_active = elapsed < 1.0;
++  genesis_rofi_reveal_y = 0;
++  genesis_rofi_reveal_height = height;
++  if (!genesis_reveal_active) {
++    return;
++  }
++
++  const double progress = 1.0 - pow(1.0 - elapsed, 3.0);
++  const double offset = height * (1.0 - CLAMP(progress, 0.0, 1.0));
++  cairo_rectangle(cr, 0, 0, width, height);
++  cairo_clip(cr);
++  genesis_rofi_reveal_y = g_str_equal(edge, "bottom") ? (int)offset : -(int)offset;
++  cairo_translate(cr, 0, genesis_rofi_reveal_y);
++}
++
++static void genesis_draw_attachment(cairo_t *cr, int width, int height) {
++  const char *shape = g_getenv("GENESIS_ROFI_SHAPE");
++  unsigned int rgba;
++  int radius;
++  if (!shape || sscanf(shape, "%d:%8x", &radius, &rgba) != 2) {
++    return;
++  }
++
++  const double shoulder = MIN(22.0, width / 12.0);
++  const double r = CLAMP(radius, 0, MIN(height / 3, width / 4));
++  const double right = width - shoulder;
++  cairo_save(cr);
++  if (g_strcmp0(g_getenv("GENESIS_ROFI_REVEAL"), "bottom") == 0) {
++    cairo_translate(cr, 0, height);
++    cairo_scale(cr, 1, -1);
++  }
++  cairo_move_to(cr, width, 0);
++  cairo_curve_to(cr, width - shoulder * 0.67, 0, right, shoulder * 0.33, right, shoulder);
++  cairo_line_to(cr, right, height - r);
++  cairo_curve_to(cr, right, height - r * 0.45, right - r * 0.45, height, right - r, height);
++  cairo_line_to(cr, shoulder + r, height);
++  cairo_curve_to(cr, shoulder + r * 0.45, height, shoulder, height - r * 0.45, shoulder, height - r);
++  cairo_line_to(cr, shoulder, shoulder);
++  cairo_curve_to(cr, shoulder, shoulder * 0.33, shoulder * 0.67, 0, 0, 0);
++  const char *frame = g_getenv("GENESIS_ROFI_FRAME");
++  unsigned int accent, secondary;
++  int stroke, depth;
++  const gboolean framed = frame && sscanf(frame, "%d:%d:%6x:%6x",
++      &stroke, &depth, &accent, &secondary) == 4 && stroke > 0;
++  cairo_path_t *outline = framed ? cairo_copy_path(cr) : NULL;
++  cairo_close_path(cr);
++  cairo_set_source_rgba(cr, ((rgba >> 24) & 255) / 255.0, ((rgba >> 16) & 255) / 255.0,
++                        ((rgba >> 8) & 255) / 255.0, (rgba & 255) / 255.0);
++  cairo_fill(cr);
++  if (outline) {
++    cairo_save(cr);
++    cairo_append_path(cr, outline);
++    cairo_clip(cr);
++    cairo_append_path(cr, outline);
++    cairo_set_line_width(cr, 2 * MAX(stroke, depth));
++    cairo_set_source_rgb(cr, ((secondary >> 16) & 255) / 255.0,
++                         ((secondary >> 8) & 255) / 255.0, (secondary & 255) / 255.0);
++    cairo_stroke_preserve(cr);
++    cairo_set_line_width(cr, 2 * stroke);
++    cairo_set_source_rgb(cr, ((accent >> 16) & 255) / 255.0,
++                         ((accent >> 8) & 255) / 255.0, (accent & 255) / 255.0);
++    cairo_stroke(cr);
++    cairo_path_destroy(outline);
++    cairo_restore(cr);
++
++    const char *join = g_getenv("GENESIS_ROFI_SEAM");
++    const double seam = join ? CLAMP(g_ascii_strtod(join, NULL), 0, shoulder) : 0;
++    if (seam > 0) {
++      const unsigned int ink = g_strcmp0(g_getenv("GENESIS_ROFI_REVEAL"), "bottom") == 0
++          ? accent : secondary;
++      cairo_set_source_rgb(cr, ((ink >> 16) & 255) / 255.0,
++                           ((ink >> 8) & 255) / 255.0, (ink & 255) / 255.0);
++      for (int side = 0; side < 2; ++side) {
++        cairo_save(cr);
++        if (side) {
++          cairo_translate(cr, width, 0);
++          cairo_scale(cr, -1, 1);
++        }
++        cairo_move_to(cr, 0, 0);
++        cairo_curve_to(cr, shoulder * 0.67, 0, shoulder + stroke, shoulder * 0.33,
++                       shoulder + stroke, shoulder);
++        cairo_line_to(cr, shoulder, shoulder);
++        cairo_curve_to(cr, shoulder, seam + shoulder * 0.25,
++                       shoulder * 0.62, seam, 0, seam);
++        cairo_close_path(cr);
++        cairo_fill(cr);
++        cairo_restore(cr);
++      }
++    }
++  }
++  cairo_restore(cr);
++}
++
+ static void wayland_rofi_view_update(RofiViewState *state, gboolean qr) {
+   if (!widget_need_redraw(WIDGET(state->main_window))) {
+     return;
+@@ -460,6 +516,8 @@
+     g_debug("draw normal mode: surface=%dx%d", buffer_width, buffer_height);
+   }
+ 
++  genesis_reveal(d, state->width, state->height);
++  genesis_draw_attachment(d, state->width, state->height);
+   widget_draw(WIDGET(state->main_window), d);
+ 
+   TICK_N("widgets");
+@@ -472,6 +529,10 @@
+ }
+ 
+ static void wayland_rofi_view_frame_callback(void) {
++  RofiViewState *state = rofi_view_get_active();
++  if (state && genesis_reveal_active) {
++    widget_queue_redraw(WIDGET(state->main_window));
++  }
+   if (WlState.repaint_source == 0) {
+     WlState.repaint_source = g_idle_add_full(
+         G_PRIORITY_HIGH_IDLE, wayland_rofi_view_repaint, NULL, NULL);
+--- a/source/wayland/display.c
++++ b/source/wayland/display.c
+@@ -612,6 +612,9 @@
+   wayland_cursor_set_image(i);
+ }
+ 
++extern int genesis_rofi_reveal_y;
++extern int genesis_rofi_reveal_height;
++
+ static void wayland_pointer_send_events(wayland_seat *self) {
+   RofiViewState *state = rofi_view_get_active();
+ 
+@@ -632,7 +635,7 @@
+ 
+   if (self->motion.x > -1 || self->motion.y > -1) {
+     int motion_x = self->motion.x;
+-    int motion_y = self->motion.y;
++    int motion_y = self->motion.y - genesis_rofi_reveal_y;
+ 
+     if (capture) {
+       motion_x -= menu_x;
+@@ -676,7 +679,11 @@
+       }
+ 
+       int button_x = self->button.x;
+-      int button_y = self->button.y;
++      int button_y = self->button.y - genesis_rofi_reveal_y;
++      if (genesis_rofi_reveal_y && (button_y < 0 || button_y >= genesis_rofi_reveal_height)) {
++        self->button.button = 0;
++        return;
++      }
+ 
+       if (capture) {
+         button_x -= menu_x;
+@@ -1981,7 +1988,9 @@
+               config.wayland_layer);
+   }
+   wayland->wlr_surface = zwlr_layer_shell_v1_get_layer_surface(
+-      wayland->layer_shell, wayland->surface, wlo, layer, "rofi");
++      wayland->layer_shell, wayland->surface, wlo, layer,
++      g_getenv("GENESIS_ROFI_ATTACHED") ? "genesis-rofi-attached" :
++      g_getenv("GENESIS_ROFI_REVEAL") ? "genesis-rofi-reveal" : "rofi");
+ 
+   // Set size zero and anchor on all corners to get the usable screen size
+   // see https://github.com/swaywm/wlroots/pull/2422
+--- a/source/view.c
++++ b/source/view.c
+@@ -1559,6 +1559,14 @@
+ 
+ void rofi_view_maybe_update(RofiViewState *state) {
+   if (rofi_view_get_completed(state)) {
++#ifdef ENABLE_WAYLAND
++    if (config.backend == DISPLAY_WAYLAND &&
++        (state->retv & (MENU_OK | MENU_CANCEL | MENU_CUSTOM_INPUT)) &&
++        genesis_rofi_defer_close(state)) {
++      rofi_view_update(state, TRUE);
++      return;
++    }
++#endif
+     // Exec custom user commands
+     rofi_quit_user_callback(state);
+     // This menu is done.
+--- a/source/rofi.c
++++ b/source/rofi.c
+@@ -837,6 +837,19 @@
+   g_main_loop_quit(main_loop);
+   return G_SOURCE_CONTINUE;
+ }
++#ifdef ENABLE_WAYLAND
++static gboolean genesis_rofi_signal_close(G_GNUC_UNUSED gpointer data) {
++  RofiViewState *state = rofi_view_get_active();
++  if (state) {
++    rofi_view_cancel(state);
++    rofi_view_maybe_update(state);
++  } else {
++    rofi_quit_main_loop();
++  }
++  return G_SOURCE_CONTINUE;
++}
++#endif
++
+ static void show_error_dialog(void) {
+   GString *emesg =
+       g_string_new("The following errors were detected when starting rofi:\n");
+@@ -1375,6 +1388,11 @@
+   // Setup signal handling sources.
+   // SIGINT
+   g_unix_signal_add(SIGINT, main_loop_signal_handler_int, NULL);
++#ifdef ENABLE_WAYLAND
++  if (config.backend == DISPLAY_WAYLAND && g_getenv("GENESIS_ROFI_REVEAL")) {
++    g_unix_signal_add(SIGTERM, genesis_rofi_signal_close, NULL);
++  }
++#endif
+ 
+   g_idle_add(startup, NULL);
+ 
+--- a/include/view.h
++++ b/include/view.h
+@@ -384,6 +384,9 @@
+ void rofi_view_pool_refresh(void);
+ 
+ void rofi_view_get_menu_rect(int *x, int *y, int *w, int *h);
++#ifdef ENABLE_WAYLAND
++gboolean genesis_rofi_defer_close(RofiViewState *state);
++#endif
+ 
+ void rofi_view_set_cursor(RofiCursorType type);
+ 

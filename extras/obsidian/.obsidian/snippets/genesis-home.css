@@ -1,0 +1,63 @@
+/* Genesis Hub uses the live palette and corner radius from the vault snippets. */
+.genesis-home {
+  --hub-radius: var(--genesis-panel-radius, 8px);
+  --hub-surface: var(--genesis-panel-surface, color-mix(in srgb, var(--background-secondary) 48%, transparent));
+  --file-line-width: 920px;
+}
+
+.genesis-home .inline-title,
+.genesis-home .metadata-container {
+  display: none;
+}
+
+.genesis-home h1 {
+  padding: 0.55em 0.65em;
+  margin-block: 0.4em 0.7em;
+  color: var(--text-accent);
+  letter-spacing: 0.03em;
+  background: linear-gradient(112deg, color-mix(in srgb, var(--interactive-accent) 20%, transparent), var(--hub-surface));
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--hub-radius);
+}
+
+.genesis-home .callout,
+.genesis-home .bases-embed {
+  background: var(--hub-surface);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--hub-radius);
+}
+
+.genesis-home.markdown-preview-view .el-ul > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 10px;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.genesis-home.markdown-preview-view .el-ul > ul > li {
+  margin: 0;
+  padding: 0;
+}
+
+.genesis-home.markdown-preview-view .el-ul .list-bullet {
+  display: none;
+}
+
+.genesis-home.markdown-preview-view .el-ul > ul > li > a.internal-link {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 10px 14px;
+  color: var(--text-normal);
+  text-decoration: none;
+  background: var(--hub-surface);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--hub-radius);
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.genesis-home.markdown-preview-view .el-ul > ul > li > a.internal-link:is(:hover, :focus-visible) {
+  border-color: var(--interactive-accent);
+  color: var(--text-accent);
+}

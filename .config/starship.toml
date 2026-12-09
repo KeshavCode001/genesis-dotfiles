@@ -1,0 +1,47 @@
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline = false
+palette = "theme"
+
+format = """
+[](fg:color_1)\
+$os\
+[](fg:color_1 bg:color_2)\
+$shell\
+[](fg:color_2 bg:color_3)\
+$time\
+[](fg:color_3) """
+
+# Automatically tracks your terminal theme accents (Primary / Secondary / Tertiary)
+[palettes.theme]
+color_1 = "blue"
+color_2 = "cyan"
+color_3 = "purple"
+fg_dark = "black"
+
+[os]
+disabled = false
+style = "bg:color_1 fg:fg_dark bold"
+format = "[ $symbol ]($style)"
+
+[os.symbols]
+CachyOS = " cachyos"
+Arch = " arch"
+Linux = " linux"
+
+[shell]
+disabled = false
+fish_indicator = "󰈺"
+bash_indicator = ""
+zsh_indicator = ""
+style = "bg:color_2 fg:fg_dark bold"
+format = "[ $indicator ]($style)"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bg:color_3 fg:fg_dark bold"
+format = "[  $time ]($style)"
+
+[character]
+disabled = true

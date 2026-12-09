@@ -1,0 +1,101 @@
+#![enable(implicit_some)]
+#![enable(unwrap_newtypes)]
+#![enable(unwrap_variant_newtypes)]
+(
+    address: "127.0.0.1:6600",
+    theme: Some("matugen"),
+    volume_step: 3,
+    max_fps: 60,
+    enable_config_hot_reload: true,
+    enable_lyrics_index: true,
+    scrolloff: 3,
+    wrap_navigation: true,
+    select_current_song_on_change: true,
+    album_art: (method: Kitty, vertical_align: Top, max_size_px: (width: 850, height: 850)),
+    lyrics_dir: Some("~/Music"),
+    enable_lyrics_hot_reload: true,
+    cava: (framerate: 60, autosens: false, sensitivity: 135, smoothing: (noise_reduction: 90), input: (method: Pipewire, source: "auto")),
+    tabs: [
+        (
+            name: "Queue",
+            pane: Split(
+                direction: Horizontal,
+                panes: [
+                    // Resize with: python3 ~/.config/rmpc/resize-panes.py 30 35 35
+                    (size: "30%", borders: "ALL", border_symbols: Rounded, pane: Pane(Lyrics)),
+                    (size: "2", pane: Pane(Empty())),
+                    (size: "35%", borders: "ALL", border_symbols: Rounded, pane: Pane(Queue)),
+                    (size: "2", pane: Pane(Empty())),
+                    (size: "35%", pane: Split(
+                        direction: Vertical,
+                        panes: [
+                            (size: "0.55r", borders: "ALL", border_symbols: Rounded, pane: Pane(AlbumArt)),
+                            (size: "1", pane: Pane(Empty())),
+                            (size: "100%", borders: "ALL", border_symbols: Rounded, pane: Pane(Cava)),
+                        ],
+                    )),
+                ],
+            ),
+        ),
+        (
+            name: "Directories",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Directories), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Artists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Artists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Album Artists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(AlbumArtists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Albums",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Albums), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Playlists",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Playlists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+        (
+            name: "Search",
+            borders: "ALL",
+            border_symbols: Rounded,
+            pane: Split(
+                size: "100%",
+                direction: Vertical,
+                panes: [(pane: Pane(Search), size: "100%", borders: "ALL", border_symbols: Rounded)],
+            )
+        ),
+    ],
+)

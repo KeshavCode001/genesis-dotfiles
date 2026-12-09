@@ -1,0 +1,10 @@
+#![enable(implicit_some)]
+#![enable(unwrap_newtypes)]
+(
+    text_color: Some("{{fg}}"),
+    borders_style: (fg: "{{border}}"),
+    highlight_border_style: (fg: "{{accent}}", modifiers: "Bold"),
+    highlighted_item_style: (fg: "{{accent}}"),
+    cava: (bar_color: Single("{{accent}}")),
+    current_item_style: (fg: "{{selection_fg}}", bg: "{{selection_bg}}", modifiers: "Bold"),
+)

@@ -1,0 +1,3 @@
+#!/bin/sh
+unset NO_COLOR
+exec "$HOME/.local/libexec/genesis-rmpc" "$@"

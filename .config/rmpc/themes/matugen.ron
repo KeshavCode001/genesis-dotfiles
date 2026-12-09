@@ -1,0 +1,10 @@
+#![enable(implicit_some)]
+#![enable(unwrap_newtypes)]
+(
+    text_color: Some("#e7e2d5"),
+    borders_style: (fg: "#4a4739"),
+    highlight_border_style: (fg: "#d5c871", modifiers: "Bold"),
+    highlighted_item_style: (fg: "#d5c871"),
+    cava: (bar_color: Single("#d5c871")),
+    current_item_style: (fg: "#f2e48a", bg: "#504700", modifiers: "Bold"),
+)

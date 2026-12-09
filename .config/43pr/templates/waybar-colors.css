@@ -1,0 +1,7 @@
+@define-color bar_bg {{qs_bg}};
+@define-color bar_surface {{qs_bg_panel}};
+@define-color bar_fg {{qs_text}};
+@define-color bar_accent {{qs_accent}};
+@define-color bar_secondary {{qs_accent2}};
+@define-color bar_outline {{qs_border_accent}};
+@define-color bar_urgent {{urgent}};

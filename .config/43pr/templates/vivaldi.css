@@ -1,0 +1,66 @@
+/* Browser chrome only. Generated from the active desktop palette. */
+#browser {
+    --colorBg: {{app_bg}} !important;
+    --colorBgLight: {{app_panel}} !important;
+    --colorBgLighter: {{app_card}} !important;
+    --colorBgAlpha: {{app_bg}} !important;
+    --colorBgAlphaBlur: {{app_bg}} !important;
+    --colorFg: {{qs_text}} !important;
+    --colorFgFaded: {{qs_text_dim}} !important;
+    --colorAccentBg: {{qs_accent}} !important;
+    --colorAccentFg: {{qs_bg}} !important;
+    --colorHighlightBg: {{qs_accent}} !important;
+    --colorHighlightFg: {{qs_bg}} !important;
+    --colorHighlightBgAlpha: color-mix(in srgb, {{qs_accent}} 25%, transparent) !important;
+}
+
+#browser #header,
+#browser .mainbar,
+#browser #tabs-container,
+#browser #panels-container,
+#browser .startpage {
+    background-color: var(--colorBg) !important;
+}
+
+#browser .UrlBar-AddressField,
+#browser .startpage .dashboard-widget {
+    background-color: var(--colorBgLight);
+}
+
+/* Flush chrome surfaces. The radius comes from Vivaldi's Theme Editor. */
+#browser:is(.tabs-left, .tabs-right) #main > .inner > .tabbar-wrapper,
+#browser #tabs-tabbar-container:is(.left, .right),
+#browser #panels-container,
+#browser #panels-container :is(.panel-group, #switch) {
+    align-self: stretch;
+    margin-block-end: 0 !important;
+    padding-block-end: 0 !important;
+}
+
+#browser #tabs-tabbar-container:is(.left, .right).tabs-hover-expand {
+    bottom: 0 !important;
+}
+
+#browser .mainbar {
+    margin-inline: 0 !important;
+}
+
+#browser:not(.fullscreen, .maximized) :is(
+    #tabs-tabbar-container.left, #panels-container.left) {
+    border-end-start-radius: var(--radius);
+}
+
+#browser:not(.fullscreen, .maximized) :is(
+    #tabs-tabbar-container.right, #panels-container.right) {
+    border-end-end-radius: var(--radius);
+}
+
+#browser:not(.fullscreen, .maximized).address-top #main > .mainbar {
+    border-start-start-radius: var(--radius);
+    border-start-end-radius: var(--radius);
+}
+
+#browser:not(.fullscreen, .maximized).address-bottom #main > .mainbar {
+    border-end-start-radius: var(--radius);
+    border-end-end-radius: var(--radius);
+}

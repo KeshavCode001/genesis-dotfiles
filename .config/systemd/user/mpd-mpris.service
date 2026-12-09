@@ -1,0 +1,12 @@
+[Unit]
+Description=Expose MPD to desktop media controls
+After=mpd.service
+BindsTo=mpd.service
+
+[Service]
+ExecStart=/usr/bin/mpd-mpris -host 127.0.0.1 -no-instance
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=mpd.service

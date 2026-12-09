@@ -1,0 +1,75 @@
+/* Three floating groups adapted from binnewbs/arch-hyprland's bintang default. */
+@import "colors.css";
+@import "metrics.css";
+
+@define-color bar_label_secondary mix(@bar_accent, @bar_secondary, 0.38);
+
+* {
+    font-family: "Monocraft", "Iosevka Nerd Font Propo", "Noto Sans CJK SC", sans-serif;
+    min-height: 0;
+}
+window#waybar {
+    background: transparent;
+    color: @bar_accent;
+}
+#section-pill {
+    background-color: @bar_panel;
+    color: @bar_accent;
+    border: 1px solid alpha(mix(@bar_outline, @bar_accent, 0.78), 0.9);
+}
+#section-pill.empty { background: transparent; }
+window#waybar .modules-left label,
+window#waybar .modules-center label,
+window#waybar .modules-right label {
+    color: @bar_accent;
+}
+button { box-shadow: none; text-shadow: none; }
+#workspaces button,
+#workspaces button:hover {
+    background: transparent;
+    border: none;
+    margin: 1px;
+}
+window#waybar #workspaces button:not(.active):not(.focused) label,
+window#waybar label#battery,
+window#waybar label#pulseaudio,
+window#waybar label#mpris,
+window#waybar label#bluetooth,
+window#waybar label#backlight,
+window#waybar label#memory {
+    color: @bar_label_secondary;
+}
+window#waybar #workspaces button.urgent label,
+window#waybar label#battery.critical,
+window#waybar label#pulseaudio.muted {
+    color: @bar_urgent;
+}
+tooltip.background, menu, .context-menu {
+    background-image: none;
+    background-color: alpha(mix(@bar_surface, @bar_accent, 0.18), 0.78);
+    color: @bar_fg;
+    border: 1px solid alpha(@bar_accent, 0.7);
+    border-radius: 12px;
+    padding: 6px;
+}
+tooltip label { color: @bar_fg; }
+menu menuitem {
+    background: transparent;
+    color: @bar_fg;
+    padding: 5px 9px;
+    border-radius: 7px;
+}
+menu menuitem:hover {
+    background-color: alpha(@bar_accent, 0.28);
+    color: @bar_fg;
+}
+menu menuitem:disabled { color: alpha(@bar_fg, 0.5); }
+menu separator {
+    background-color: alpha(@bar_accent, 0.24);
+    min-height: 1px;
+    margin: 4px 6px;
+}
+
+#genesis-workspace-visualizer {
+    color: @bar_accent;
+}

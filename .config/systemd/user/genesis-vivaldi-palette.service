@@ -1,0 +1,10 @@
+[Unit]
+Description=Vivaldi live Matugen palette
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.config/vivaldi-matugen/serve.py
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

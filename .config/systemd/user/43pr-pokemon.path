@@ -1,0 +1,6 @@
+[Unit]
+Description=Watch for changes to the desktop Pokémon team
+
+[Path]
+PathChanged=%h/.config/poke-equipo/equipo.json
+Unit=43pr-pokemon.service

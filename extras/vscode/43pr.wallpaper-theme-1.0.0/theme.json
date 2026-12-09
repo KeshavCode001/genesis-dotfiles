@@ -1,0 +1,213 @@
+{
+  "name": "43PR Wallpaper",
+  "colors": {
+    "editor.background": "#221f11",
+    "editor.foreground": "#e7e2d5",
+    "editorLineNumber.foreground": "#959181",
+    "editorLineNumber.activeForeground": "#d5c871",
+    "activityBar.background": "#221f11",
+    "activityBar.foreground": "#d5c871",
+    "sideBar.background": "#221f11",
+    "sideBar.foreground": "#e7e2d5",
+    "editorGroupHeader.tabsBackground": "#221f11",
+    "tab.activeBackground": "#221f11",
+    "tab.inactiveBackground": "#221f11",
+    "titleBar.activeBackground": "#221f11",
+    "titleBar.activeForeground": "#e7e2d5",
+    "titleBar.inactiveBackground": "#221f11",
+    "titleBar.inactiveForeground": "#959181",
+    "commandCenter.background": "#221f11",
+    "commandCenter.foreground": "#e7e2d5",
+    "statusBar.background": "#221f11",
+    "statusBar.foreground": "#e7e2d5",
+    "statusBar.noFolderBackground": "#221f11",
+    "statusBar.noFolderForeground": "#e7e2d5",
+    "statusBar.debuggingBackground": "#221f11",
+    "statusBar.debuggingForeground": "#e7e2d5",
+    "statusBarItem.remoteBackground": "#221f11",
+    "statusBarItem.remoteForeground": "#e7e2d5",
+    "statusBarItem.prominentBackground": "#221f11",
+    "statusBarItem.prominentForeground": "#e7e2d5",
+    "terminal.background": "#221f11",
+    "terminal.foreground": "#e7e2d5",
+    "sideBarSectionHeader.background": "#221f11",
+    "editorGroupHeader.noTabsBackground": "#221f11",
+    "editorWidget.background": "#221f11",
+    "editorHoverWidget.background": "#221f11",
+    "editorSuggestWidget.background": "#221f11",
+    "quickInput.background": "#221f11",
+    "dropdown.background": "#221f11",
+    "menu.background": "#221f11",
+    "chat.requestBubbleBackground": "#221f11",
+    "modernEditorTab.activeBackground": "#221f11",
+    "modernEditorTab.inactiveBackground": "#221f11",
+    "input.background": "#221f11",
+    "input.foreground": "#e7e2d5",
+    "focusBorder": "#d5c871",
+    "button.background": "#221f11",
+    "button.foreground": "#d5c871",
+    "textLink.foreground": "#d5c871",
+    "list.activeSelectionBackground": "#221f11",
+    "list.activeSelectionForeground": "#d5c871",
+    "list.hoverBackground": "#221f11",
+    "panel.background": "#221f11",
+    "activityBar.border": "#00000000",
+    "sideBar.border": "#00000000",
+    "sideBarSectionHeader.border": "#00000000",
+    "editorGroup.border": "#00000000",
+    "editorGroupHeader.tabsBorder": "#00000000",
+    "editorGroupHeader.border": "#00000000",
+    "panel.border": "#00000000",
+    "titleBar.border": "#00000000",
+    "statusBar.border": "#00000000",
+    "statusBar.noFolderBorder": "#00000000",
+    "statusBar.debuggingBorder": "#00000000",
+    "terminal.border": "#00000000",
+    "sideBySideEditor.horizontalBorder": "#00000000",
+    "sideBySideEditor.verticalBorder": "#00000000",
+    "menu.border": "#00000000",
+    "editorWidget.border": "#00000000",
+    "editorOverviewRuler.border": "#00000000",
+    "surface.border": "#00000000",
+    "editor.border": "#00000000",
+    "modernPanel.border": "#00000000",
+    "modernActivityBar.border": "#00000000",
+    "commandCenter.border": "#00000000",
+    "tab.border": "#00000000",
+    "tab.activeBorder": "#00000000",
+    "tab.activeBorderTop": "#00000000",
+    "tab.unfocusedActiveBorderTop": "#00000000",
+    "panelTitle.activeBorder": "#00000000",
+    "activityBar.activeBorder": "#00000000",
+    "commandCenter.activeBorder": "#00000000",
+    "tab.hoverBorder": "#00000000",
+    "tab.unfocusedHoverBorder": "#00000000",
+    "toolbar.hoverOutline": "#00000000",
+    "modernSash.gripForeground": "#00000000",
+    "contrastBorder": "#00000000",
+    "window.activeBorder": "#00000000",
+    "window.inactiveBorder": "#00000000",
+    "tab.hoverBackground": "#221f11",
+    "tab.unfocusedHoverBackground": "#221f11",
+    "menubar.selectionBackground": "#221f11",
+    "list.dropBackground": "#221f11",
+    "modernEditorTab.hoverBackground": "#221f11",
+    "modernEditorTab.activeHoverBackground": "#221f11",
+    "modernTab.hoverBackground": "#221f11",
+    "modernActivityBarItem.hoverBackground": "#221f11",
+    "modernActivityBar.hoverBackground": "#221f11",
+    "commandCenter.activeBackground": "#221f11",
+    "statusBarItem.hoverBackground": "#221f11",
+    "statusBarItem.compactHoverBackground": "#221f11",
+    "statusBarItem.remoteHoverBackground": "#221f11",
+    "statusBarItem.prominentHoverBackground": "#221f11",
+    "toolbar.hoverBackground": "#221f11",
+    "settings.rowHoverBackground": "#221f11",
+    "modernEditorTab.hoverActionBackground": "#221f11",
+    "modernEditorTab.activeHoverActionBackground": "#221f11",
+    "chat.requestBubbleHoverBackground": "#221f11",
+    "list.inactiveSelectionBackground": "#221f11",
+    "list.focusBackground": "#221f11",
+    "toolbar.activeBackground": "#221f11",
+    "menu.selectionBackground": "#221f11",
+    "quickInputList.focusBackground": "#221f11",
+    "modernActivityBarItem.activeBackground": "#221f11",
+    "activityBar.activeBackground": "#221f11",
+    "button.hoverBackground": "#221f11",
+    "surface.background": "#221f11",
+    "modernUI.shellBackground": "#221f11",
+    "modernUI.inactiveShellBackground": "#221f11",
+    "statusBar.inactiveBackground": "#221f11",
+    "tab.unfocusedActiveBackground": "#221f11",
+    "tab.unfocusedInactiveBackground": "#221f11",
+    "editorGutter.background": "#221f11",
+    "minimap.background": "#221f11",
+    "breadcrumb.background": "#221f11",
+    "editor.lineHighlightBackground": "#221f11",
+    "modernActivityBar.activeBackground": "#221f11",
+    "modernActivityBar.inactiveBackground": "#221f11",
+    "modernTab.activeBackground": "#221f11",
+    "panelSectionHeader.background": "#221f11",
+    "sideBarStickyScroll.background": "#221f11",
+    "editorStickyScroll.background": "#221f11",
+    "terminalStickyScroll.background": "#221f11",
+    "list.highlightForeground": "#d5c871",
+    "list.hoverForeground": "#d5c871",
+    "tab.hoverForeground": "#d5c871",
+    "tab.unfocusedHoverForeground": "#d5c871",
+    "modernActivityBarItem.hoverForeground": "#d5c871",
+    "modernActivityBar.hoverForeground": "#d5c871",
+    "modernEditorTab.hoverForeground": "#d5c871",
+    "modernTab.hoverForeground": "#d5c871",
+    "menubar.selectionForeground": "#d5c871",
+    "commandCenter.activeForeground": "#d5c871",
+    "statusBarItem.hoverForeground": "#d5c871",
+    "statusBarItem.remoteHoverForeground": "#d5c871",
+    "statusBarItem.prominentHoverForeground": "#d5c871",
+    "list.inactiveSelectionForeground": "#d5c871",
+    "list.focusForeground": "#d5c871",
+    "quickInputList.focusForeground": "#d5c871",
+    "menu.selectionForeground": "#d5c871",
+    "modernActivityBarItem.activeForeground": "#d5c871"
+  },
+  "tokenColors": [
+    {
+      "scope": [
+        "comment"
+      ],
+      "settings": {
+        "foreground": "#959181"
+      }
+    },
+    {
+      "scope": [
+        "keyword",
+        "storage"
+      ],
+      "settings": {
+        "foreground": "#d5c871"
+      }
+    },
+    {
+      "scope": [
+        "string"
+      ],
+      "settings": {
+        "foreground": "#cfc7a2"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#cfc7a2"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function"
+      ],
+      "settings": {
+        "foreground": "#d5c871"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type"
+      ],
+      "settings": {
+        "foreground": "#cfc7a2"
+      }
+    },
+    {
+      "scope": [
+        "invalid"
+      ],
+      "settings": {
+        "foreground": "#ffb4ab"
+      }
+    }
+  ]
+}

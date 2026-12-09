@@ -1,0 +1,220 @@
+diff --git a/src/shared/mouse_event.rs b/src/shared/mouse_event.rs
+index c93cd8d..7b9c016 100644
+--- a/src/shared/mouse_event.rs
++++ b/src/shared/mouse_event.rs
+@@ -67,7 +65,7 @@ impl MouseEventTracker {
+                 },
+             }),
+             CTMouseEventKind::Drag(_) => None,
+-            CTMouseEventKind::Moved => None,
++            CTMouseEventKind::Moved => Some(MouseEvent { x, y, kind: MouseEventKind::Moved }),
+             CTMouseEventKind::ScrollLeft => None,
+             CTMouseEventKind::ScrollRight => None,
+         }
+diff --git a/src/ui/modals/add_random_modal.rs b/src/ui/modals/add_random_modal.rs
+index b51626a..c9b7886 100644
+--- a/src/ui/modals/add_random_modal.rs
++++ b/src/ui/modals/add_random_modal.rs
+@@ -309,6 +309,7 @@ impl Modal for AddRandomModal<'_> {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick
+                 if self.input_areas[InputAreas::Tag].contains(event.into()) =>
+             {
+diff --git a/src/ui/modals/confirm_modal.rs b/src/ui/modals/confirm_modal.rs
+index e2fd249..bad79b2 100644
+--- a/src/ui/modals/confirm_modal.rs
++++ b/src/ui/modals/confirm_modal.rs
+@@ -224,6 +224,7 @@ impl Modal for ConfirmModal<'_> {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick => {
+                 if let Some(idx) = self.button_group.get_button_idx_at(event.into()) {
+                     self.button_group_state.select(idx);
+diff --git a/src/ui/modals/decoders.rs b/src/ui/modals/decoders.rs
+index 140d059..bd79f57 100644
+--- a/src/ui/modals/decoders.rs
++++ b/src/ui/modals/decoders.rs
+@@ -217,6 +220,7 @@ impl Modal for DecodersModal {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick if self.table_area.contains(event.into()) => {
+                 let y: usize = event.y.saturating_sub(self.table_area.y).into();
+                 if let Some(idx) = self.scrolling_state.get_at_rendered_row(y) {
+diff --git a/src/ui/modals/downloads.rs b/src/ui/modals/downloads.rs
+index 141de93..b381ac7 100644
+--- a/src/ui/modals/downloads.rs
++++ b/src/ui/modals/downloads.rs
+@@ -155,6 +155,7 @@ impl Modal for DownloadsModal {
+         };
+ 
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick => {
+                 self.queue.select_idx(idx, ctx.config.scrolloff);
+                 ctx.render()?;
+diff --git a/src/ui/modals/info_list_modal.rs b/src/ui/modals/info_list_modal.rs
+index 1d2a1f4..b382f26 100644
+--- a/src/ui/modals/info_list_modal.rs
++++ b/src/ui/modals/info_list_modal.rs
+@@ -216,6 +216,7 @@ impl Modal for InfoListModal {
+         }
+ 
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick | MouseEventKind::DoubleClick => {
+                 let y: usize = event.y.saturating_sub(self.table_area.y).into();
+                 if let Some(idx) = self.scrolling_state.get_at_rendered_row(y) {
+diff --git a/src/ui/modals/input_modal.rs b/src/ui/modals/input_modal.rs
+index 2fd651a..5b58488 100644
+--- a/src/ui/modals/input_modal.rs
++++ b/src/ui/modals/input_modal.rs
+@@ -219,6 +219,7 @@ impl<'a, C: FnOnce(&Ctx, &str) -> Result<()> + 'a> Modal for InputModal<'a, C> {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick => {
+                 if let Some(idx) = self.button_group.get_button_idx_at(event.into()) {
+                     self.button_group_state.select(idx);
+diff --git a/src/ui/modals/keybinds.rs b/src/ui/modals/keybinds.rs
+index 697fd8e..b7dfe54 100644
+--- a/src/ui/modals/keybinds.rs
++++ b/src/ui/modals/keybinds.rs
+@@ -421,6 +421,7 @@ impl Modal for KeybindsModal {
+         }
+ 
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick | MouseEventKind::DoubleClick => {
+                 let y: usize = event.y.saturating_sub(self.table_area.y).into();
+                 if let Some(idx) = self.scrolling_state.get_at_rendered_row(y) {
+diff --git a/src/ui/modals/menu/modal.rs b/src/ui/modals/menu/modal.rs
+index a550d72..bd2f6cc 100644
+--- a/src/ui/modals/menu/modal.rs
++++ b/src/ui/modals/menu/modal.rs
+@@ -214,6 +211,7 @@ impl Modal for MenuModal<'_> {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick => {
+                 if let Some(idx) = self.section_idx_at_position(event.into()) {
+                     if idx != self.current_section_idx {
+diff --git a/src/ui/modals/outputs.rs b/src/ui/modals/outputs.rs
+index ad9f98f..8979c0a 100644
+--- a/src/ui/modals/outputs.rs
++++ b/src/ui/modals/outputs.rs
+@@ -222,6 +225,7 @@ impl Modal for OutputsModal {
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick if self.outputs_table_area.contains(event.into()) => {
+                 let y: usize = event.y.saturating_sub(self.outputs_table_area.y).into();
+                 let y = y.saturating_sub(1); // Subtract one to account for table header
+diff --git a/src/ui/modals/select_modal.rs b/src/ui/modals/select_modal.rs
+index 53ccaf6..0b683b9 100644
+--- a/src/ui/modals/select_modal.rs
++++ b/src/ui/modals/select_modal.rs
+@@ -246,6 +246,7 @@ impl<V: Display + std::fmt::Debug, Callback: FnOnce(&Ctx, V, usize) -> Result<()
+ 
+     fn handle_mouse_event(&mut self, event: MouseEvent, ctx: &mut Ctx) -> Result<()> {
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick if self.options_area.contains(event.into()) => {
+                 let y: usize = event.y.saturating_sub(self.options_area.y).into();
+                 let y = y.saturating_sub(1); // Subtract one to account for the header
+diff --git a/src/ui/panes/queue.rs b/src/ui/panes/queue.rs
+index 7585fd8..84a5c9d 100644
+--- a/src/ui/panes/queue.rs
++++ b/src/ui/panes/queue.rs
+@@ -511,6 +505,7 @@ impl Pane for QueuePane {
+         }
+ 
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick if self.areas[Areas::Table].contains(event.into()) => {
+                 let clicked_row: usize = event.y.saturating_sub(self.areas[Areas::Table].y).into();
+                 if let Some(idx) = self.queue.state.get_at_rendered_row(clicked_row) {
+diff --git a/src/ui/panes/queue_header.rs b/src/ui/panes/queue_header.rs
+index 6b70612..77ae176 100644
+--- a/src/ui/panes/queue_header.rs
++++ b/src/ui/panes/queue_header.rs
+@@ -200,6 +200,7 @@ impl Pane for QueueHeaderPane {
+         }
+ 
+         match event.kind {
++            MouseEventKind::Moved => {}
+             MouseEventKind::LeftClick | MouseEventKind::DoubleClick => {
+                 if self.area.contains(event.into()) {
+                     let widths = Layout::horizontal(self.column_widths.as_slice())
+diff --git a/src/ui/tab_screen.rs b/src/ui/tab_screen.rs
+index 1a66962..142c1e9 100644
+--- a/src/ui/tab_screen.rs
++++ b/src/ui/tab_screen.rs
+@@ -39,6 +39,7 @@ impl PaneData {
+ #[derive(Debug)]
+ pub struct TabScreen {
+     focused: Id,
++    hovered: Option<Id>,
+     pub panes: SizedPaneOrSplit,
+     pane_data: HashMap<Id, PaneData>,
+     initialized: bool,
+@@ -48,7 +49,13 @@ impl TabScreen {
+     pub fn new(panes: SizedPaneOrSplit) -> Result<Self> {
+         let focused =
+             panes.panes_iter().next().context("Tab needs at least one pane to be valid!")?.id;
+-        Ok(Self { panes, focused, initialized: false, pane_data: HashMap::default() })
++        Ok(Self {
++            panes,
++            focused,
++            hovered: None,
++            initialized: false,
++            pane_data: HashMap::default(),
++        })
+     }
+ 
+     fn set_focused(&mut self, id: Id) {
+@@ -78,11 +85,14 @@ impl TabScreen {
+                     .or_insert_with(|| PaneData::new(pane.is_focusable()));
+                 pane_data.area = area;
+                 pane_data.block_area = block_area;
+-                let block = block.border_style(if focused.is_some_and(|p| p.id == pane.id) {
+-                    pane.border_active_style.unwrap_or_else(|| ctx.config.as_focused_border_style())
+-                } else {
+-                    pane.border_style.unwrap_or_else(|| ctx.config.as_border_style())
+-                });
++                let block = block.border_style(
++                    if self.hovered.or(focused.map(|p| p.id)) == Some(pane.id) {
++                        pane.border_active_style
++                            .unwrap_or_else(|| ctx.config.as_focused_border_style())
++                    } else {
++                        pane.border_style.unwrap_or_else(|| ctx.config.as_border_style())
++                    },
++                );
+                 if let Some(bg_color) = bg_color {
+                     frame
+                         .render_widget(Block::default().style(Style::default().bg(bg_color)), area);
+@@ -219,6 +229,15 @@ impl TabScreen {
+         event: MouseEvent,
+         ctx: &Ctx,
+     ) -> Result<()> {
++        if matches!(event.kind, MouseEventKind::Moved) {
++            self.hovered = self
++                .pane_data
++                .iter()
++                .find(|(_, data)| data.block_area.contains(event.into()))
++                .map(|(id, _)| *id);
++            return Ok(());
++        }
++
+         let pane_id = {
+             let Some((pane_id, data)) = self
+                 .pane_data

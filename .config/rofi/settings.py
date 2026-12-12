@@ -157,19 +157,20 @@ def apply_application_list(command, settings, profile=None):
     children = "[element-icon, element-text]" if settings["icons"] else "[element-text]"
     css += f"""
 * {{ font: {font}; }}
-entry {{ placeholder: {prompt}; }}
+entry {{ placeholder: {prompt}; text-color: @fg; placeholder-color: @fg-muted; }}
 listview {{ spacing: {settings['spacing']}px; scrollbar: {str(settings['scrollbar']).lower()}; }}
 element {{ children: {children}; padding: {settings['rowPadding']}px 6px; spacing: 8px; }}
 element-icon {{ size: {settings['iconSize']}px; }}
 """
     if profile == "sekai":
         css += """
-mainbox { padding: 12px; spacing: 9px; border: 2px solid; border-color: @fg; border-radius: 6px; }
+mainbox { padding: 12px; spacing: 8px; border-color: @accent; }
 inputbar { padding: 9px 12px; border: 2px solid; border-color: @accent; border-radius: 5px; }
-element { border: 1px solid; border-color: @accent-soft; border-radius: 4px; }
+listview { spacing: 3px; }
+element { border: 1px solid; border-color: transparent; border-radius: 4px; }
 element normal.normal, element alternate.normal { background-color: @bg-hover; }
 element selected.normal, element selected.active, element selected.urgent {
-    background-color: @accent; border: 1px 3px 3px 1px; border-color: @fg; text-color: @bg;
+    background-color: @accent; border: 1px 3px 3px 1px; border-color: #10131c; text-color: @accent-ink;
 }
 """
     elif profile == "terminal":

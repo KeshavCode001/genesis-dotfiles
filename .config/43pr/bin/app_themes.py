@@ -84,28 +84,10 @@ def framed_css(cfg, selector, accent, secondary):
         return f"{selector} {{ box-shadow: inset 0 -{width}px {accent} !important; }}\n"
     if choice != "sekai":
         return ""
-    shadow = f"inset -{width}px -{width}px {secondary}"
+    shadow = f"inset -{width}px -{width}px #10131c"
     return f"""
 {selector} {{
     box-shadow: {shadow}, inset 0 0 0 {width}px {accent} !important;
-}}
-"""
-
-
-def hover_panel_css(cfg, panels, accent, secondary):
-    _, radius, width = current_app_style(cfg)
-    panels = tuple(panels)
-    idle_selectors = ",\n".join(panels)
-    selectors = ",\n".join(f"{panel}:hover" for panel in panels)
-    return f"""
-{idle_selectors} {{
-    border-color: transparent !important;
-    border-radius: {radius}px !important;
-}}
-{selectors} {{
-    box-shadow: inset -{width * 2}px 0 {secondary},
-                inset 0 -{width * 2}px {secondary},
-                inset 0 0 0 {width}px {accent} !important;
 }}
 """
 
@@ -134,7 +116,7 @@ def vivaldi_side_frames(cfg, accent, secondary):
     box-sizing: border-box;
     pointer-events: none;
     border-radius: inherit;
-    box-shadow: inset -{width * 2}px -{width * 2}px {secondary},
+    box-shadow: inset -{width * 2}px -{width * 2}px #10131c,
                 inset 0 0 0 {width}px {accent};
 }}
 #browser:is(.tabs-left, .tabs-right) #tabs-tabbar-container {{
@@ -169,7 +151,7 @@ def vivaldi_chrome(cfg, accent, secondary):
         typeface += f':root {{ --genesis-desktop-mode: {choice}; }}\n'
     if choice != "terminal":
         return typeface + framed_css(
-            cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .panel, .omni-dropdown, .dashboard-widget)",
+            cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .omni-dropdown, .dashboard-widget)",
             accent, secondary,
         ) + vivaldi_side_frames(cfg, accent, secondary)
 
@@ -219,6 +201,9 @@ def vivaldi_chrome(cfg, accent, secondary):
 
 
 def vscode(cfg, palette, write):
+    if palette["bg"].lower() == "#000000":
+        palette = palette | {"panel": "#000000", "card": "#101010",
+                             "hover": "#191919", "highlight": "#242424"}
     settings = cfg / "Code/User/settings.json"
     if not settings.is_file():
         return
@@ -530,45 +515,11 @@ def discord(cfg, palette):
 }}
 """
     if choice == "sekai":
-        # Match the individual surfaces styled by Midnight, including classes
-        # preceded by another class and layouts outside the chat view.
-        midnight_panels = (
-            "guilds_", "sidebarList_", "panels_", "subtitleContainer_",
-            "channelTextArea_", "membersWrap_", "peopleColumn_", "nowPlayingColumn_",
-            "mainPageScroller_", "searchResultsWrap_",
-        )
-        block += hover_panel_css(cfg, (
-            f'#app-mount :is([class^="{name}"], [class*=" {name}"])'
-            for name in midnight_panels
-        ),
-                                 palette["accent"], palette["secondary"])
-        messages = '#app-mount :is([class^="messagesWrapper_"], [class*=" messagesWrapper_"])'
-        # Reuse the typing backdrop's pseudo-element as a frame on hover.
-        # Keep its bottom fill while typing and leave the scroller untouched.
-        if stroke:
-            block += f"""
-{messages} {{
-    border-radius: {radius}px !important;
-}}
-{messages}:hover::before {{
-    content: "" !important;
-    position: absolute !important;
-    inset: -1px !important;
-    height: auto !important;
-    box-sizing: border-box !important;
-    border: solid {palette["accent"]} !important;
-    border-width: {stroke}px {stroke * 2}px {stroke * 2}px {stroke}px !important;
-    border-right-color: {palette["secondary"]} !important;
-    border-bottom-color: {palette["secondary"]} !important;
-    border-radius: inherit !important;
-    background: transparent !important;
-    pointer-events: none !important;
-    z-index: 99 !important;
-}}
-#app-mount :is([class^="chatContent_"], [class*=" chatContent_"]):has(> form [class*="typing_"]) {messages.removeprefix("#app-mount ")}:hover::before {{
-    background: linear-gradient(var(--background-base-lower), var(--background-base-lower))
-        bottom / 100% 26px no-repeat !important;
-}}
+        block += """
+#app-mount :is(button, a, [role="button"], [role="menuitem"]):focus-visible {
+    outline: 1px solid var(--accent-2);
+    outline-offset: -2px;
+}
 """
     block += end + "\n"
     for client in ("Vencord", "Equicord", "vesktop", "equibop"):
@@ -757,11 +708,11 @@ body:is(.theme-dark, .theme-light) :is(button, input, a, [tabindex]):focus-visib
     rails = ":is(.workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar)"
     frame = f"""
 body:is(.theme-dark, .theme-light) {{
-  --genesis-panel-surface: color-mix(in srgb, var(--background-secondary) {74 if choice == "terminal" else 48}%, transparent);
+  --genesis-panel-surface: var(--background-secondary);
   --genesis-panel-radius: {radius}px;
   --genesis-panel-edge: {edge}px;
   --genesis-panel-depth: {depth}px;
-  --genesis-panel-shadow: {pal["secondary"] if choice == "sekai" else pal["accent"]};
+  --genesis-panel-shadow: {"#10131c" if choice == "sekai" else pal["accent"]};
 }}
 body:is(.theme-dark, .theme-light) .workspace::before {{
   content: none !important;
@@ -912,6 +863,14 @@ body:is(.theme-dark, .theme-light) .empty-state-action:hover {{
 body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header.is-active .workspace-tab-header-inner {
   box-shadow: inset 0 -2px var(--interactive-accent) !important;
 }
+"""
+    if choice == "sekai":
+        frame += f"""
+body:is(.theme-dark, .theme-light) :is(.workspace-tab-header-container, .workspace-tab-container,
+  .workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar) {{
+  background-color: var(--genesis-panel-surface) !important;
+  box-shadow: inset 0 0 0 {edge}px color-mix(in srgb, var(--interactive-accent) 42%, var(--genesis-panel-surface));
+}}
 """
     snippets = {"genesis-matugen": css, "genesis-panel-style": frame}
     for vault in json.loads(registry.read_text()).get("vaults", {}).values():

@@ -579,12 +579,14 @@ def desktop_style_palette(base):
             a, b = bytes.fromhex(color[1:7]), bytes.fromhex(anchor[1:])
             return "#" + bytes(round(x * (1 - weight) + y * weight) for x, y in zip(a, b)).hex()
 
-        paper, panel, card = ("#111822", "#1b2735", "#253648") if dark else ("#faf0e5", "#fff7ee", "#efdfd0")
+        anchors = ("#111822", "#1b2735", "#253648") if dark else ("#faf0e5", "#fff7ee", "#efdfd0")
+        paper, panel, card = (tint(base[key], anchor, .48)
+                              for key, anchor in zip(("qs_bg", "qs_bg_panel", "qs_bg_card"), anchors))
         palette = base.copy()
         roles = (
-            (tint(base["qs_accent"], "#b5d8fa", .58) if dark else tint(base["qs_accent"], "#42647f", .57),
+            (tint(base["qs_accent"], "#b5d8fa", .28) if dark else tint(base["qs_accent"], "#42647f", .25),
                 "qs_accent accent border_strong border_accent cursor url"),
-            (tint(base["qs_accent2"], "#eeaec1", .68) if dark else tint(base["qs_accent2"], "#98475e", .58),
+            (tint(base["qs_accent2"], "#eeaec1", .32) if dark else tint(base["qs_accent2"], "#98475e", .27),
                 "qs_accent2"),
             (paper, "bg qs_bg gtk_bg app_bg app_gtk_bg"),
             (panel, "bg_panel qs_bg_panel app_panel"),
@@ -818,8 +820,13 @@ def cmd_auto(a):
     """Back to wallpaper-driven mode, re-generating from the last wallpaper."""
     st = load_state()
     wp = st.get("wallpaper")
-    if not wp:
-        die("no wallpaper recorded yet; pick one first")
+    if not wp or not Path(wp).is_file():
+        try:
+            wp = (CACHE / "last-wallpaper").read_text().strip()
+        except OSError:
+            wp = ""
+    if not wp or not Path(wp).is_file():
+        die("no readable wallpaper recorded yet; pick one first")
     a.path = wp
     st["mode"] = "wallpaper"
     save_state(st)

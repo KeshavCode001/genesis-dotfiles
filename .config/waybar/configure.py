@@ -189,6 +189,8 @@ def sync_window_style(variant, opacity, choice):
         compositor = (
             f'hl.config({{ general = {{ border_size = {stroke} }}, '
             f'decoration = {{ rounding = {round(variant["radius"])}, '
+            f'border_part_of_window = {"false" if choice == "sekai" else "true"}, '
+            f'border_part_of_window = {"false" if choice == "sekai" else "true"}, '
             f'shadow = {{ enabled = {"true" if offset else "false"}, '
             f'offset = {{ {offset}, {offset} }}, range = 1, sharp = true }} }} }})\n'
         )
@@ -293,6 +295,9 @@ def sync_rofi(settings, choice, variant):
     alpha = round(settings["opacity"] * 255 / 100)
     radius = system_radius(choice, variant)
     appearance = ""
+    if choice == "sekai":
+        alpha = round(255 * max(.87, min(1, variant.get("opacity", .9))))
+        secondary = "#10131c"
     if variant:
         stroke = round(variant["stroke"])
         shadow = round(variant.get("shadow", 5))
@@ -303,7 +308,7 @@ inputbar, element, button {{ border-radius: {radius}px; }}
 """
         if choice == "sekai" and shadow:
             appearance += f"""
-window {{ border: 0px {shadow}px {shadow}px 0px solid; border-color: @shadow-accent; }}
+window {{ border: 0px {shadow}px {shadow}px 0px solid; border-color: #10131c; }}
 mainbox {{ border: {stroke}px solid; border-color: @border-color; }}
 """
     appearance += f"""

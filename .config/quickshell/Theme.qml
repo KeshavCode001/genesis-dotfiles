@@ -420,13 +420,11 @@ QtObject {
 
     function borderLua() {
         if (themeType === "sekai") {
-            const primary = "\"" + _hypr(accentSolid, borderOpacity) + "\""
-            const secondary = "\"" + _hypr(accent2, borderOpacity) + "\""
-            const muted = "\"" + _hypr(accentSolid, borderOpacity * 0.85) + "\""
-            return "hl.config({ general = { col = { active_border = { colors = { "
-                + primary + ", " + secondary + " }, angle = 45 }, inactive_border = "
-                + muted + " } }, decoration = { shadow = { color = " + secondary
-                + ", color_inactive = " + muted + " } } })"
+            const primary = "\"" + _hypr(accentSolid, 1) + "\""
+            const muted = "\"" + _hypr(Qt.tint(border, Qt.alpha(accentSolid, 0.55)), 1) + "\""
+            return "hl.config({ general = { col = { active_border = " + primary
+                + ", inactive_border = " + muted
+                + " } }, decoration = { border_part_of_window = false, shadow = { color = \"rgba(10131cff)\", color_inactive = \"rgba(10131cff)\" } } })"
         }
         return "hl.config({ general = { col = { active_border = " + _borderLua(accentSolid)
             + ", inactive_border = " + _borderLua(border) + " } } })"

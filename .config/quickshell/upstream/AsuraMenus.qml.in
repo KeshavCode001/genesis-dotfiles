@@ -10,8 +10,8 @@ import Quickshell.Wayland
 import qs.Modules
 import qs.Modules.Bar.Menus
 import qs.Modules.Bar.Menus.ControlPanel
-import qs.Modules.OSD
 import qs.Asura
+import qs.Services
 
 ShellRoot {
     id: root
@@ -41,6 +41,8 @@ ShellRoot {
     readonly property var preset: appearance.themeOverrides?.sekai ?? ({})
     readonly property color panelFill: Qt.alpha(
         terminal ? "#080808" : Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), panelOpacity)
+    // Keep collecting messages while the overview is closed.
+    readonly property int notificationCount: NotificationService.unreadCount
     property string menu: ""
     property string contextPage: ""
     onMenuChanged: contextPage = ""
@@ -92,21 +94,6 @@ ShellRoot {
     }
 
     FontLoader { source: "Asura/fonts/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf" }
-
-    Variants {
-        model: Quickshell.screens
-        NotificationToast {
-            required property var modelData
-            screen: modelData
-            primary: Colors.cfg.primary
-            secondary: Colors.cfg.secondary
-            background: Colors.cfg.background
-            surfaceContainer: Colors.cfg.surfaceContainer
-            on_primary: Colors.cfg.on_primary
-            text: Colors.cfg.text
-            onNotificationClicked: root.toggle("control", "notifications")
-        }
-    }
 
     FileView {
         path: root.configHome + "/quickshell/state/waybar.json"

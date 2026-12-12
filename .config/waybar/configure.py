@@ -232,7 +232,7 @@ def sync_upstream(settings):
     update(CONFIG_HOME / "asura/config.json", {
         "generalOpacity": opacity,
         "generalRadius": popup_radius(settings, variant if choice == "terminal" else None),
-        "autoUpdate": False, "appThemingEnabled": False, "colorsAutoGenerate": False,
+        "autoUpdate": False, "appThemingEnabled": False, "colorsAutoGenerate": False, "alertsPopups": False,
     })
     update(CONFIG_HOME / "serpantinum/settings.json", {
         "general": {"quickactions": settings["leftHover"], "uiScale": settings["edgeScale"] / 100},
@@ -745,7 +745,7 @@ window#waybar {{
     border-radius: 0;
 }
 """
-        css += f"#section-pill:not(.empty) {{ margin: 0 {shadow}px {shadow}px 0; box-shadow: {shadow}px {shadow}px @bar_secondary; }}\n"
+        css += f"#section-pill:not(.empty) {{ margin: 0 {shadow}px {shadow}px 0; box-shadow: {shadow}px {shadow}px #10131c; }}\n"
     elif choice == "sekai" and variant:
         stroke = round(variant["stroke"])
         thick = stroke + shadow if stroke else 0
@@ -753,8 +753,8 @@ window#waybar {{
 window#waybar {{
     border: solid @bar_accent;
     border-width: {stroke}px {thick}px {thick}px {stroke}px;
-    border-bottom-color: @bar_secondary;
-    border-right-color: @bar_secondary;
+    border-bottom-color: #10131c;
+    border-right-color: #10131c;
 }}
 #section-pill, #section-pill button {{ border-color: transparent; box-shadow: none; }}
 """

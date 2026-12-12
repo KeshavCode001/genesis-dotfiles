@@ -1,0 +1,35 @@
+@layer genesis-sekai {
+    :root[data-genesis-sekai] {
+        --genesis-sekai-border: color-mix(in srgb, var(--genesis-sekai-accent, #d5a7f4) 65%, transparent);
+    }
+
+    :root[data-genesis-sekai] :is(h1, h2, h3, button, input, select, textarea, kbd):not([class*="icon" i]) {
+        font-family: Monocraft, ui-monospace, monospace !important;
+    }
+
+    :root[data-genesis-sekai] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+        outline: 2px solid var(--genesis-sekai-accent, #d5a7f4) !important;
+        outline-offset: 2px;
+    }
+
+    :root[data-genesis-sekai] {
+        --genesis-sekai-edge: color-mix(in srgb, var(--genesis-sekai-accent, #d5a7f4) 55%, #c885ef);
+        --genesis-sekai-shadow: color-mix(in srgb, var(--genesis-sekai-edge) 55%, #6148a1);
+    }
+    :root[data-genesis-sekai] :is(header, nav, aside, dialog, [role="dialog"], [role="menu"],
+        [role="tablist"], article, [role="complementary"], .card, button, [role="button"], input, select, textarea) {
+        border-radius: 4px !important;
+        outline: 2px solid var(--genesis-sekai-edge) !important;
+        outline-offset: -2px !important;
+        box-shadow: inset -4px -4px var(--genesis-sekai-shadow) !important;
+    }
+    :root[data-genesis-sekai] :is(button, [role="button"], [role="tab"], h1, h2, h3) {
+        letter-spacing: 0.03em;
+        font-weight: 700;
+    }
+    :root[data-genesis-sekai] a:any-link {
+        text-decoration-color: var(--genesis-sekai-edge) !important;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+    }
+}

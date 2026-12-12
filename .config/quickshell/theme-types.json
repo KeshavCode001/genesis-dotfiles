@@ -1,8 +1,9 @@
 {
   "sekai": {
-    "radius": 4,
-    "stroke": 3,
-    "opacity": 0.9
+    "radius": 8,
+    "stroke": 2,
+    "opacity": 0.9,
+    "shadow": 6
   },
   "terminal": {
     "radius": 0,

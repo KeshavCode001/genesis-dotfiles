@@ -28,7 +28,7 @@ Shape {
     readonly property real bottomInset: attached && bottomEdge ? 0 : heel
 
     ShapePath {
-        fillColor: frame.secondary
+        fillColor: "#11131d"
         strokeWidth: -1
         fillRule: ShapePath.OddEvenFill
         PathSvg {
@@ -42,7 +42,7 @@ Shape {
     }
 
     ShapePath {
-        fillColor: Qt.lighter(frame.accent, 1.12)
+        fillColor: Qt.tint("#11131d", Qt.alpha(frame.accent, 0.24))
         strokeWidth: -1
         fillRule: ShapePath.OddEvenFill
         PathSvg {

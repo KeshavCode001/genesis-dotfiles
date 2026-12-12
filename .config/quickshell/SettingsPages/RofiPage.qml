@@ -24,6 +24,7 @@ ScrollView {
     }
 
     Process {
+        id: load
         running: true
         command: ["python3", page.script]
         stdout: StdioCollector {
@@ -96,8 +97,9 @@ ScrollView {
         BarPage.Card {
             BarPage.GroupLabel { text: "APPEARANCE" }
             BarPage.Note {
-                text: Theme.themeType === "terminal" ? "Square corners and Window Opacity. Placement changes apply without animation."
-                                                   : "Corner radius follows Overview. Opacity follows Waybar."
+                text: page.settings.followTheme === false ? "Custom launcher radius and opacity are active."
+                    : Theme.themeType === "terminal" ? "Follows Terminal window opacity and square corners."
+                    : "Uses the active desktop theme's launcher colors and opacity."
             }
             BarPage.ToggleRow {
                 visible: Theme.themeType !== "terminal" && ["bar", "slide-bottom"].includes(page.settings.position)
@@ -111,7 +113,11 @@ ScrollView {
                         {key: "width", label: "WIDTH", min: 420, max: 1600},
                         {key: "height", label: "HEIGHT", min: 3, max: 16, unit: " rows"},
                         {key: "inset", label: "EDGE INSET", min: 0, max: 80},
-                        {key: "border", label: "BORDER WIDTH", min: 0, max: 6}
+                        {key: "border", label: "BORDER WIDTH", min: 0, max: 6},
+                        {key: "fontSize", label: "FONT SIZE", min: 8, max: 28, unit: " pt"},
+                        {key: "rowPadding", label: "ROW PADDING", min: 0, max: 16},
+                        {key: "spacing", label: "ROW SPACING", min: 0, max: 16},
+                        {key: "iconSize", label: "ICON SIZE", min: 12, max: 48}
                     ]
                     delegate: BarPage.BarSlider {
                         required property var modelData
@@ -131,8 +137,83 @@ ScrollView {
                 BarPage.ToggleRow {
                     visible: Theme.themeType !== "terminal"
                     label: "WALLPAPER PREVIEW"
-                    checked: page.settings.wallpaper === true
-                    onToggled: value => page.change("wallpaper", value)
+                    checked: page.settings.appPreview === true
+                    onToggled: value => page.change("appPreview", value)
+                }
+            }
+        }
+        BarPage.Card {
+            BarPage.GroupLabel { text: "APPLICATION LIST" }
+            Repeater {
+                model: [["font", "Font family"], ["prompt", "Search placeholder"]]
+                delegate: Column {
+                    required property var modelData
+                    width: parent.width
+                    spacing: 4
+                    BarPage.GroupLabel { text: modelData[1] }
+                    TextField {
+                        width: parent.width
+                        Accessible.name: modelData[1]
+                        text: page.settings[modelData[0]] ?? ""
+                        maximumLength: 120
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        onTextEdited: page.change(modelData[0], text)
+                        background: Rectangle { color: Theme.alpha(Theme.bg, 0.65); border.color: Theme.border }
+                    }
+                }
+            }
+            BarPage.Cols {
+                Repeater {
+                    model: [
+                        ["icons", "APP ICONS"], ["scrollbar", "SCROLLBAR"],
+                        ["searchSort", "SORT MATCHES"], ["caseSensitive", "CASE-SENSITIVE SEARCH"],
+                        ["cycle", "WRAP SELECTION"], ["clickToExit", "CLICK OUTSIDE TO CLOSE"],
+                        ["followTheme", "FOLLOW DESKTOP RADIUS AND OPACITY"]
+                    ]
+                    delegate: BarPage.ToggleRow {
+                        required property var modelData
+                        label: modelData[1]
+                        checked: page.settings[modelData[0]] === true
+                        onToggled: value => page.change(modelData[0], value)
+                    }
+                }
+            }
+            BarPage.BarChoice {
+                label: "SEARCH MATCHING"
+                options: ["normal", "fuzzy", "prefix", "glob", "regex"]
+                current: page.settings.match ?? "normal"
+                onPicked: value => page.change("match", value)
+            }
+            BarPage.BarSlider {
+                visible: page.settings.followTheme === false
+                label: "LAUNCHER OPACITY"
+                from: 20; to: 100; step: 1; unit: "%"
+                value: page.settings.opacity ?? 80
+                onMoved: value => page.change("opacity", value)
+            }
+            BarPage.BarSlider {
+                visible: page.settings.followTheme === false
+                label: "CORNER RADIUS"
+                from: 0; to: 40; step: 1; unit: " px"
+                value: page.settings.radius ?? 0
+                onMoved: value => page.change("radius", value)
+            }
+        }
+
+        BarPage.Card {
+            BarPage.GroupLabel { text: "ADVANCED RASI" }
+            BarPage.BarChoice {
+                label: "LAUNCHER OPTIONS"
+                options: ["edit rasi", "reset draft"]
+                onPicked: value => {
+                    if (value === "edit rasi")
+                        Quickshell.execDetached(["python3", page.script, "--edit-advanced"])
+                    else {
+                        load.command = ["python3", page.script, "--defaults"]
+                        load.running = true
+                        page.status = "Defaults loaded. Apply to save."
+                    }
                 }
             }
         }

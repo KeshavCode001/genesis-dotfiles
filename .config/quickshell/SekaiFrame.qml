@@ -21,12 +21,7 @@ Shape {
     ShapePath {
         strokeWidth: -1
         fillRule: ShapePath.OddEvenFill
-        fillGradient: LinearGradient {
-            x2: frame.width
-            y2: frame.height
-            GradientStop { position: 0.25; color: Theme.accent }
-            GradientStop { position: 0.85; color: Theme.accent2 }
-        }
+        fillColor: Theme.border
         PathSvg {
             path: frame.visible ? frame.roundedRect(0, 0, frame.width, frame.height, frame.cornerRadius)
                 + frame.roundedRect(frame.thin, frame.thin, frame.width - frame.thin - frame.thick,

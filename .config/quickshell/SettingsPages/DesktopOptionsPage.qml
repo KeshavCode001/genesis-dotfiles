@@ -33,7 +33,16 @@ ScrollView {
         "Location": [["Show system time zone", ["kitty", "--hold", "timedatectl", "status"]]],
         "Calendar": [["Open calendar", ["qs", "ipc", "call", "barpopups", "calendar"]]],
         "Power": [["Configure power menu", ["qs", "ipc", "call", "powermenu", "settings"]]],
-        "Hooks": [["Open Matugen target configuration", ["xdg-open", home + "/.config/43pr/targets.toml"]]]
+        "Hooks": [["Open Matugen target configuration", ["xdg-open", home + "/.config/43pr/targets.toml"]]],
+        "Advanced": [
+            ["Shell and component settings", ["xdg-open", home + "/.config/quickshell/state"]],
+            ["Hyprland rules and shortcuts", ["xdg-open", home + "/.config/hypr"]],
+            ["Waybar layout and styles", ["xdg-open", home + "/.config/waybar"]],
+            ["Rofi applications override", ["python3", home + "/.config/rofi/settings.py", "--edit-advanced"]],
+            ["Matugen templates and presets", ["xdg-open", home + "/.config/43pr"]],
+            ["VS Code user settings", ["xdg-open", home + "/.config/Code/User"]],
+            ["Browser theme and extensions", ["vivaldi", "vivaldi://extensions"]]
+        ]
     })
     FileView {
         path: page.home + "/.config/quickshell/hyprquickpaper/settings.json"

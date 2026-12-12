@@ -11,7 +11,10 @@ from urllib.parse import urlencode
 root = Path.home() / ".config" / "rofi"
 state = root / "settings.json"
 defaults = dict(position="center", radius=0, width=1000, height=8, inset=14,
-                blur=True, wallpaper=True, border=2, barSlide=True)
+                blur=True, wallpaper=True, border=2, barSlide=True,
+                icons=False, iconSize=20, font="Monocraft", fontSize=11, prompt="Search applications…",
+                match="normal", searchSort=True, caseSensitive=False, cycle=True, clickToExit=True,
+                rowPadding=4, spacing=0, scrollbar=True, followTheme=True, opacity=80, appPreview=False)
 
 
 def write(path, content):
@@ -140,14 +143,77 @@ def actions():
             os.execvp(command[0], command)
 
 
-def apply_application_list(command):
-    command += ["-no-show-icons", "-theme-str", (root / "applications.rasi").read_text()]
+def load_settings():
+    try:
+        return defaults | json.loads(state.read_text())
+    except (OSError, ValueError, TypeError):
+        return defaults.copy()
+
+
+def apply_application_list(command, settings, profile=None):
+    css = (root / "applications.rasi").read_text()
+    font = json.dumps(f"{settings['font']} {settings['fontSize']}", ensure_ascii=False)
+    prompt = json.dumps(settings["prompt"], ensure_ascii=False)
+    children = "[element-icon, element-text]" if settings["icons"] else "[element-text]"
+    css += f"""
+* {{ font: {font}; }}
+entry {{ placeholder: {prompt}; }}
+listview {{ spacing: {settings['spacing']}px; scrollbar: {str(settings['scrollbar']).lower()}; }}
+element {{ children: {children}; padding: {settings['rowPadding']}px 6px; spacing: 8px; }}
+element-icon {{ size: {settings['iconSize']}px; }}
+"""
+    if profile == "sekai":
+        css += """
+mainbox { padding: 12px; spacing: 9px; border: 2px solid; border-color: @fg; border-radius: 6px; }
+inputbar { padding: 9px 12px; border: 2px solid; border-color: @accent; border-radius: 5px; }
+element { border: 1px solid; border-color: @accent-soft; border-radius: 4px; }
+element normal.normal, element alternate.normal { background-color: @bg-hover; }
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: @accent; border: 1px 3px 3px 1px; border-color: @fg; text-color: @bg;
+}
+"""
+    elif profile == "terminal":
+        css += """
+inputbar { border: 1px solid; border-color: @accent; }
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: @bg-hover; border: 0px 0px 0px 3px; border-color: @accent; text-color: @accent;
+}
+"""
+    if not settings["followTheme"]:
+        alpha = round(255 * settings["opacity"] / 100)
+        css += f"window {{ border-radius: {settings['radius']}px; background-color: #080808{alpha:02x}; }}\n"
+    if settings["appPreview"]:
+        css += """
+mainbox { orientation: horizontal; children: [imagebox, results]; }
+imagebox { enabled: true; expand: true; background-image: url("~/.cache/43pr/rofi-wallpaper", height); }
+results { orientation: vertical; children: [inputbar, listview, message]; expand: true; spacing: 4px; }
+"""
+    command += [
+        "-show-icons" if settings["icons"] else "-no-show-icons",
+        "-matching", settings["match"],
+        "-sort" if settings["searchSort"] else "-no-sort",
+        "-case-sensitive" if settings["caseSensitive"] else "-no-case-sensitive",
+        "-cycle" if settings["cycle"] else "-no-cycle",
+        "-click-to-exit" if settings["clickToExit"] else "-no-click-to-exit",
+        "-theme-str", css,
+    ]
+    override = root / "custom.rasi"
+    if override.is_file():
+        command += ["-theme-str", override.read_text()]
+
+
+def edit_advanced():
+    override = root / "custom.rasi"
+    if not override.exists():
+        write(override, "/* Rofi application search overrides. Example: element { padding: 6px; } */\n")
+    os.execvp("xdg-open", ["xdg-open", str(override)])
+
 
 
 def launch(mode):
     opacity_picker = mode == "--opacity"
     clipboard = mode == "--clipboard"
-    settings = defaults | (json.loads(state.read_text()) if state.exists() else {})
+    settings = load_settings()
     position = settings["position"]
     command = ["rofi", "-dmenu", "-p", "", "-format", "f\ts"] if opacity_picker else ["rofi", "-show", "drun"]
     if clipboard:
@@ -223,7 +289,7 @@ window {{ background-color: {terminal_background}; location: {position}; anchor:
 listview {{ lines: {rows}; }}
 """]
         if not clipboard:
-            apply_application_list(command)
+            apply_application_list(command, settings, profile)
         os.execvpe(command[0], command, environment)
     if clipboard:
         os.execvpe(command[0], command, environment)
@@ -298,12 +364,16 @@ inputbar {{ expand: false; background-color: @bg-hover; text-color: @fg; border:
 element {{ border: 0px; border-radius: @genesis-system-radius; }}
 listview {{ lines: {rows}; }}
 """]
-    apply_application_list(command)
+    apply_application_list(command, settings, profile)
     os.execvpe(command[0], command, environment)
 
 
 if len(sys.argv) == 1:
-    print(json.dumps(defaults | (json.loads(state.read_text()) if state.exists() else {})))
+    print(json.dumps(load_settings()))
+elif sys.argv[1] == "--defaults":
+    print(json.dumps(defaults))
+elif sys.argv[1] == "--edit-advanced":
+    edit_advanced()
 elif sys.argv[1] == "--actions":
     actions()
 elif sys.argv[1] in ("--launch", "--opacity", "--clipboard"):
@@ -317,8 +387,15 @@ else:
     if position in ("bar", "slide-bottom"):
         position = "center"
     for key, low, high in (("radius", 0, 40), ("width", 420, 1600),
-                           ("height", 3, 16), ("inset", 0, 80), ("border", 0, 6)):
+                           ("height", 3, 16), ("inset", 0, 80), ("border", 0, 6),
+                           ("fontSize", 8, 28), ("rowPadding", 0, 16), ("spacing", 0, 16),
+                           ("iconSize", 12, 48), ("opacity", 20, 100)):
         settings[key] = max(low, min(high, int(settings[key])))
+    if settings["match"] not in ("normal", "regex", "glob", "fuzzy", "prefix"):
+        raise ValueError("Invalid Rofi search mode")
+    for key in ("font", "prompt"):
+        if not isinstance(settings[key], str) or len(settings[key]) > 120 or any(ord(c) < 32 for c in settings[key]):
+            raise ValueError(f"Invalid Rofi {key}")
     inset = settings["inset"]
     x = inset if "west" in position else -inset if "east" in position else 0
     y = inset if "north" in position else -inset if "south" in position else 0

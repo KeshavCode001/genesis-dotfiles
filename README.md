@@ -52,6 +52,12 @@ Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled com
 
 **UTUI, Codex and Spotify.** Use the apps' own account setup if you want to sign in. The installer does not ship profiles, cookies, API keys, music, or private notes.
 
+## Sekai Pop visuals
+
+Sekai Pop uses warm paper in light mode and slate blue in dark mode, with wallpaper-tinted accents, thick offset edges, and framed popup and launcher controls. The visual direction draws on [Bruteon](https://github.com/Darkkal44/Bruteon/) and uses Genesis components.
+
+For mode-specific Vivaldi website styling, load `terminal-web-extension` and `sekai-web-extension` from `~/.config/vivaldi-matugen/` using Load unpacked. Both switch their effects automatically with the desktop preset.
+
 ## Desktop gallery
 
 ![Genesis desktop with translucent panels and an audio visualizer](docs/screenshots/desktop.webp)

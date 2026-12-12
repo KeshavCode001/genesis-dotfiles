@@ -164,35 +164,58 @@ def vivaldi_side_frames(cfg, accent, secondary):
 
 def vivaldi_chrome(cfg, accent, secondary):
     typeface = '#browser { font-family: Monocraft, monospace !important; }\n'
-    if current_app_style(cfg)[0] == "terminal":
-        typeface += f"""
-:root {{ --genesis-website-monochrome: 1; }}
-#browser :is(.tab, .UrlBar-AddressField, .ToolbarButton-Button, .omni-dropdown, .panel) {{
+    choice, _, stroke = current_app_style(cfg)
+    if choice:
+        typeface += f':root {{ --genesis-desktop-mode: {choice}; }}\n'
+    if choice != "terminal":
+        return typeface + framed_css(
+            cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .panel, .omni-dropdown, .dashboard-widget)",
+            accent, secondary,
+        ) + vivaldi_side_frames(cfg, accent, secondary)
+
+    # Use the compositor's window opacity once, with the same fill on every panel.
+    return typeface + f"""
+#browser {{
+    --genesis-terminal-fill: var(--colorBg);
+    --genesis-terminal-line: color-mix(in srgb, {accent} 58%, var(--colorBg));
+    --genesis-terminal-frame: inset 0 0 0 {stroke}px var(--genesis-terminal-line);
+    background: var(--genesis-terminal-fill) !important;
+}}
+#browser :is(#header, .mainbar, .bookmark-bar, .toolbar-statusbar, #tabs-tabbar-container,
+             #tabs-container, #panels-container, #switch, .panel-group, .panel, .panel-header,
+             #webview-container, .startpage, .dashboard-widget, .omni-dropdown, .vivaldi-settings,
+             .settings-sidebar, .settings-content, .menu, .dialog, .DownloadPopup) {{
+    background: var(--genesis-terminal-fill) !important;
     border-radius: 0 !important;
 }}
-#browser :is(#header, .mainbar, .panel-group) {{
-    background-color: var(--colorBgLight) !important;
+#browser :is(#header, .mainbar, .bookmark-bar, .toolbar-statusbar, #tabs-tabbar-container,
+             #panels-container, #switch, .panel, .dashboard-widget, .omni-dropdown,
+             .settings-sidebar, .settings-content, .menu, .dialog, .DownloadPopup) {{
+    box-shadow: var(--genesis-terminal-frame) !important;
 }}
-#browser :is(.UrlBar-AddressField, .omni-dropdown) {{
-    background-color: var(--colorBgLighter) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, {accent} 28%, transparent) !important;
+#browser #webview-container {{
+    outline: {stroke}px solid var(--genesis-terminal-line);
+    outline-offset: -{stroke}px;
 }}
-#browser :is(.UrlBar-AddressField, .omni-dropdown, .tab .title) {{
+#browser :is(.tab, .UrlBar-AddressField, .ToolbarButton-Button, .panel button) {{
+    border-radius: 0 !important;
+}}
+#browser :is(.UrlBar-AddressField, .omni-dropdown, .tab .title, .panel-header) {{
     font-family: Monocraft, monospace !important;
 }}
-#browser .UrlBar-AddressField:focus-within {{
-    box-shadow: inset 2px 0 {accent} !important;
+#browser .UrlBar-AddressField {{
+    background: var(--genesis-terminal-fill) !important;
+    box-shadow: var(--genesis-terminal-frame) !important;
 }}
-#browser .tab.active {{
-    background-color: var(--colorBgLighter) !important;
-    box-shadow: inset 0 -2px {accent} !important;
+#browser :is(.tab.active, .ToolbarButton-Button.button-pressed),
+#browser .UrlBar-AddressField:focus-within {{
+    box-shadow: inset 0 -{max(1, stroke) * 2}px {accent}, var(--genesis-terminal-frame) !important;
 }}
 #browser :is(button, input, a, [tabindex]):focus-visible {{
     outline: 1px solid {accent};
     outline-offset: -1px;
 }}
 """
-    return typeface + framed_css(cfg, "#browser .mainbar", accent, secondary) + vivaldi_side_frames(cfg, accent, secondary)
 
 
 def vscode(cfg, palette, write):
@@ -341,6 +364,44 @@ def vscode(cfg, palette, write):
             "input.border", "dropdown.border", "menu.border", "widget.border",
             "commandCenter.border", "sideBarSectionHeader.border",
         ), palette["border"]))
+    # Keep the editor calm and make navigation, inputs, and active tabs easier to read.
+    line = palette["border"]
+    workbench.update(dict.fromkeys((
+        "sideBar.border", "panel.border", "editorGroup.border", "editor.border",
+        "surface.border", "modernPanel.border", "modernActivityBar.border",
+        "activityBar.border", "titleBar.border", "statusBar.border", "terminal.border",
+        "sideBarSectionHeader.border", "editorGroupHeader.tabsBorder", "panelSection.border",
+        "widget.border", "editorWidget.border", "input.border", "dropdown.border", "menu.border",
+        "commandCenter.border",
+    ), line))
+    workbench.update({
+        "surface.background": palette["panel"],
+        "modernUI.shellBackground": palette["bg"],
+        "activityBar.background": palette["panel"],
+        "sideBar.background": palette["panel"],
+        "panel.background": palette["panel"],
+        "editorGroupHeader.tabsBackground": palette["panel"],
+        "statusBar.background": palette["panel"],
+        "editor.background": palette["bg"],
+        "editorWidget.background": palette["card"],
+        "editorSuggestWidget.background": palette["card"],
+        "quickInput.background": palette["card"],
+        "tab.activeBackground": palette["card"],
+        "tab.activeBorderTop": palette["accent"],
+        "tab.hoverBackground": palette["hover"],
+        "modernEditorTab.activeBackground": palette["card"],
+        "modernEditorTab.activeHoverBackground": palette["hover"],
+        "panelTitle.activeBorder": palette["accent"],
+        "list.hoverBackground": palette["hover"],
+        "list.activeSelectionBackground": palette["highlight"],
+        "quickInputList.focusBackground": palette["highlight"],
+        "sash.hoverBorder": palette["accent"],
+        "button.background": palette["accent"],
+        "button.foreground": palette["bg"],
+        "button.hoverBackground": palette["secondary"],
+    })
+    if choice == "sekai" and stroke:
+        workbench["tab.activeBorderTop"] = palette["secondary"]
     token_colors = [
         {"scope": scope.split(", "), "settings": {"foreground": palette[role]}}
         for scope, role in tokens.items()

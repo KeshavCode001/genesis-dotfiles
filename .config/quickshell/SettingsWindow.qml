@@ -94,7 +94,8 @@ Scope {
         { name: "Network", icon: "󰖩", page: "NetworkPage" },
         { name: "Bluetooth", icon: "\uf293", page: "BluetoothPage" },
         { name: "Storage", icon: "\uf0a0", page: "StoragePage" },
-        { name: "Updates", icon: "󰚰", page: "UpdatesPage" }
+        { name: "Updates", icon: "󰚰", page: "UpdatesPage" },
+        { name: "Advanced", icon: "󰆍", page: "DesktopOptionsPage", keywords: "configuration files raw json lua rasi app browser" }
     ]
 
     function openPage(page) {

@@ -237,13 +237,17 @@ bind(mainMod .. " + " .. float_key, function()
     if w ~= nil and w.floating then
         local mon = hl.get_active_monitor()
         if mon ~= nil then
-            local target_w = math.floor(mon.width * 0.7)
-            local target_h = math.floor(mon.height * 0.7)
+            local width, height = mon.width, mon.height
+            if (mon.transform or 0) % 2 == 1 then width, height = height, width end
+            local scale = mon.scale or 1
+            local r = mon.reserved or {}
+            local usable_w = width / scale - (r.left or 0) - (r.right or 0)
+            local usable_h = height / scale - (r.top or 0) - (r.bottom or 0)
+            local target_w = math.floor(usable_w * 0.7)
+            local target_h = math.floor(usable_h * 0.7)
+            local target_x = math.floor((mon.x or 0) + (r.left or 0) + (usable_w - target_w) / 2)
+            local target_y = math.floor((mon.y or 0) + (r.top or 0) + (usable_h - target_h) / 2)
             hl.dispatch(hl.dsp.window.resize({ x = target_w, y = target_h, relative = false }))
-            local mon_x = mon.x or 0
-            local mon_y = mon.y or 0
-            local target_x = mon_x + math.floor((mon.width - target_w) / 2)
-            local target_y = mon_y + math.floor((mon.height - target_h) / 2)
             hl.dispatch(hl.dsp.window.move({ x = target_x, y = target_y, relative = false }))
         end
     end

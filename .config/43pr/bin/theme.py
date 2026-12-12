@@ -573,6 +573,27 @@ def desktop_style_palette(base):
         hub = json.loads((CFG / "quickshell/state/hub.json").read_text())
     except (OSError, ValueError):
         return base
+    if hub.get("themeType") == "sekai" and base:
+        dark = palette_appearance(base) == "dark"
+        def tint(color, anchor, weight):
+            a, b = bytes.fromhex(color[1:7]), bytes.fromhex(anchor[1:])
+            return "#" + bytes(round(x * (1 - weight) + y * weight) for x, y in zip(a, b)).hex()
+
+        paper, panel, card = ("#111822", "#1b2735", "#253648") if dark else ("#faf0e5", "#fff7ee", "#efdfd0")
+        palette = base.copy()
+        roles = (
+            (tint(base["qs_accent"], "#b5d8fa", .58) if dark else tint(base["qs_accent"], "#42647f", .57),
+                "qs_accent accent border_strong border_accent cursor url"),
+            (tint(base["qs_accent2"], "#eeaec1", .68) if dark else tint(base["qs_accent2"], "#98475e", .58),
+                "qs_accent2"),
+            (paper, "bg qs_bg gtk_bg app_bg app_gtk_bg"),
+            (panel, "bg_panel qs_bg_panel app_panel"),
+            (card, "bg_card qs_bg_card app_card bg_hover highlight selection_bg"),
+            ("#0b1017" if dark else "#352827", "border qs_border qs_border_accent"),
+        )
+        for color, keys in roles:
+            palette.update(dict.fromkeys(keys.split(), color))
+        return palette
     if hub.get("themeType") != "terminal":
         return base
 

@@ -6,7 +6,7 @@
 var limits = {
     islandGap: [0, 14], bandH: [24, 48], flare: [0, 22], roundMax: [8, 40],
     idleW: [110, 380], hoverDelay: [0, 900], scrimAlpha: [0, 0.7],
-    sideMargin: [4, 48], clockSize: [12, 28], motionBlurSamples: [1, 32],
+    sideMargin: [4, 48], clockSize: [12, 28], motionBlurSamples: [1, 64],
     windowRounding: [0, 20]
 };
 var switches = ["hoverPreview", "showDate", "showBattery", "reserveSpace", "showArch",
@@ -24,7 +24,7 @@ function snapshot(config) {
 var pristine = {
     islandGap: 4, bandH: 32, flare: 13, roundMax: 30, idleW: 140,
     hoverDelay: 240, scrimAlpha: 0.0, sideMargin: 16, clockSize: 17,
-    motionBlurSamples: 7, windowRounding: 0,
+    motionBlurSamples: 32, windowRounding: 0,
     hoverPreview: true, showDate: false, showBattery: false, reserveSpace: true,
     showArch: true, showWorkspaces: true, showAppName: true, showTray: true,
     motionBlur: true,

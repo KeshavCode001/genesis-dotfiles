@@ -7,10 +7,12 @@ data="${XDG_DATA_HOME:-$HOME/.local/share}"
 state="${XDG_STATE_HOME:-$HOME/.local/state}"
 wallpapers="$HOME/Pictures/Wallpapers"
 config_only=false
+packages_only=false
 case "${1:-}" in
     "") ;;
     --config-only) config_only=true ;;
-    -h|--help) printf 'Usage: bash install.sh [--config-only]\n'; exit 0 ;;
+    --packages-only) packages_only=true ;;
+    -h|--help) printf 'Usage: bash install.sh [--config-only | --packages-only]\n'; exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
 esac
 
@@ -34,7 +36,9 @@ install_packages() {
             aur+=("$pkg")
         fi
     done < <(awk '{sub(/#.*/, ""); if (NF) print $1}' "$repo/packages.txt" | sort -u)
-    sudo pacman -S --needed "${official[@]}"
+    if (( ${#official[@]} )); then
+        sudo pacman -S --needed "${official[@]}"
+    fi
     (( ${#aur[@]} )) || return 0
     if command -v paru >/dev/null; then
         aur_helper=paru
@@ -70,6 +74,8 @@ install_upstream() {
 
 if ! "$config_only"; then
     install_packages
+    bash "$repo/extras/terminal/install.sh"
+    if "$packages_only"; then exit 0; fi
     install_upstream asura rlucas25/ASURA-linux 560d068cbe2f3bcf2923c07c2f1bdc853db9bd3b
     install_upstream serpantinum ilyamiro/serpantinum 2e7ecfe1233fd54c489595539769739641f93be3
     mkdir -p -- "$data/genesis-upstream/imports"
@@ -88,6 +94,13 @@ if [[ -e "$HOME/.zshrc" || -L "$HOME/.zshrc" ]]; then
     cp -a -- "$HOME/.zshrc" "$backup/home/"
 fi
 ln -sfnT -- .config/.zshrc "$HOME/.zshrc"
+mkdir -p "$HOME/.local/bin"
+if [[ -e "$HOME/.local/bin/rmpc" || -L "$HOME/.local/bin/rmpc" ]]; then
+    mkdir -p "$backup/bin"
+    cp -a -- "$HOME/.local/bin/rmpc" "$backup/bin/"
+fi
+ln -sfnT -- "$config/rmpc/launch" "$HOME/.local/bin/rmpc"
+ln -sfnT -- "$data/genesis-terminal/termos-open" "$HOME/.local/bin/termos-open"
 sync_tree "$repo/assets/icons" "$data/icons" icons
 sync_tree "$repo/assets/fonts" "$data/fonts" fonts
 sync_tree "$repo/extras/pocket-dots/bin" "$HOME/.local/bin" helpers
@@ -103,13 +116,21 @@ if ! "$config_only"; then
         code --install-extension PKief.material-icon-theme || printf 'The VS Code icon extension could not be installed.\n' >&2
     fi
     XDG_DATA_HOME="$data" bash "$config/quickshell/upstream/launch.sh" prepare
+    if ! bash "$config/rofi/build-attached.sh"; then
+        printf 'Using packaged Rofi because the optional attached-animation build failed.\n' >&2
+    fi
     if [[ ! -s "$state/43pr/state.json" ]]; then
         python3 "$config/43pr/bin/theme.py" wallpaper "$wallpapers/Genesis.jpg"
+    else
+        python3 "$config/43pr/bin/theme.py" apply
     fi
     if systemctl --user daemon-reload; then
         systemctl --user enable --now mpd.service mpd-mpris.service || \
             printf 'MPD could not start. See systemctl --user status mpd.service.\n' >&2
+        systemctl --user enable --now genesis-vivaldi-palette.service || \
+            printf 'Vivaldi could not start its palette service. See systemctl --user status genesis-vivaldi-palette.service.\n' >&2
     fi
+    printf 'To activate website theming in Vivaldi, load the unpacked extension from %s.\n' "$config/vivaldi-matugen/web-extension"
 fi
 
 printf 'Genesis installed. Replaced files are backed up in %s\n' "$backup"

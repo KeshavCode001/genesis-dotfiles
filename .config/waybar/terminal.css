@@ -1,0 +1,49 @@
+
+window#waybar {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+window#waybar > box,
+window#waybar #section-pill,
+window#waybar #section-pill button,
+window#waybar #section-pill button:hover,
+window#waybar #section-pill button:active,
+window#waybar #section-pill button:checked {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+window#waybar #section-pill:not(.empty) {
+    background-color: @terminal_panel;
+    margin: 0;
+}
+window#waybar #workspaces button {
+    min-width: 1.2em;
+    margin: 0 1px;
+    padding: 0 3px;
+}
+window#waybar #workspaces button.active label,
+window#waybar #workspaces button.focused label {
+    color: @bar_accent;
+    text-decoration: underline;
+}
+window#waybar #section-pill button:hover label {
+    color: @bar_accent;
+}
+tooltip.background, menu, .context-menu {
+    background-color: #101010;
+    border: 1px solid @bar_outline;
+    border-radius: 0;
+    padding: 4px;
+}
+menu menuitem {
+    padding: 6px 12px;
+    border-radius: 0;
+}
+menu menuitem:hover {
+    background-color: @bar_outline;
+    color: @bar_accent;
+}

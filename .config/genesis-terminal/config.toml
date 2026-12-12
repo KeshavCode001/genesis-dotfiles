@@ -1,0 +1,72 @@
+[general]
+shell = "/usr/bin/fish"
+default_workspace = 1
+mouse_enabled = true
+tick_ms = 250
+wallpaper = "starfield"
+wallpaper_fps = 30
+wallpaper_power_save = true
+code_editor = "nvim"
+pinned_builtins = [
+    "files",
+    "terminal",
+    "code",
+    "git",
+    "messages",
+    "store",
+    "settings",
+]
+
+[theme]
+name = "monochrome-graphite"
+accent = "#eceff4"
+bg = "#0c0d10"
+surface = "#111318"
+
+[[apps]]
+name = "RMPC"
+command = "rmpc"
+args = []
+description = "Play your MPD music library"
+pinned = true
+
+[[apps]]
+name = "Browsh"
+command = "browsh"
+args = [
+    "--startup-url",
+    "https://en.wikipedia.org/wiki/Main_Page",
+]
+description = "Firefox-powered terminal browser with color-block images"
+pinned = true
+
+[[apps]]
+name = "UTUI"
+command = "env"
+args = [
+    "UTUI_BLOCK_ART=1",
+    "utui",
+]
+description = "Browse YouTube with terminal thumbnails"
+pinned = true
+
+[[apps]]
+name = "Codex CLI"
+command = "codex"
+args = []
+description = "OpenAI's open-source terminal coding agent"
+pinned = true
+
+[[apps]]
+name = "Lumon"
+command = "lumon"
+args = ["--graphics", "off", "--no-intro"]
+description = "Macrodata refinement puzzle"
+pinned = false
+
+[[apps]]
+name = "Generals"
+command = "genesis-generals"
+args = []
+description = "Terminal real-time strategy game"
+pinned = false

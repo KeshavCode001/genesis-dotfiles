@@ -19,10 +19,13 @@ ShellRoot {
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || home + "/.config"
     readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"
     property url wallpaperFolder: "file://" + encodeURI(home + "/Pictures/Wallpapers")
-    readonly property real panelOpacity: (preferences.opacity ?? 70) / 100
+    readonly property bool terminal: appearance.themeType === "terminal"
+    readonly property real panelOpacity: terminal || appearance.themeType === "minimal"
+        ? (appearance.themeOverrides?.[appearance.themeType]?.opacity ?? (terminal ? 0.97 : 1))
+        : (preferences.opacity ?? 70) / 100
     readonly property real panelTint: (preferences.tint ?? 15) / 100
     property int windowRadius: 8
-    readonly property int systemRadius: Math.max(0, Math.min(36,
+    readonly property int systemRadius: terminal ? 0 : Math.max(0, Math.min(36,
         sekai ? (preset.radius ?? 4) : windowRadius))
 
     FileView {
@@ -37,7 +40,7 @@ ShellRoot {
     readonly property bool sekai: appearance.themeType === "sekai"
     readonly property var preset: appearance.themeOverrides?.sekai ?? ({})
     readonly property color panelFill: Qt.alpha(
-        Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), panelOpacity)
+        terminal ? "#080808" : Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), panelOpacity)
     property string menu: ""
     property string contextPage: ""
     onMenuChanged: contextPage = ""
@@ -142,6 +145,22 @@ ShellRoot {
         onFileChanged: reload()
     }
 
+    property bool terminalProfile: false
+    FileView {
+        path: root.configHome + "/quickshell/state/hub.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.terminalProfile = JSON.parse(text()).themeType === "terminal"; } catch (_) {}
+        }
+    }
+
+    function showTerminalWallpapers() {
+        closeMenu();
+        Quickshell.execDetached(["bash", root.configHome + "/hypr/scripts/terminal-wallpaper.sh", "pick"]);
+    }
+
     function closeMenu() {
         contextPage = "";
         query.pending = "";
@@ -149,6 +168,10 @@ ShellRoot {
     }
 
     function toggle(name, preferredTab) {
+        if (name === "wallpapers" && terminalProfile) {
+            showTerminalWallpapers();
+            return;
+        }
         Quickshell.execDetached(["pkill", "-TERM", "-x", "rofi"]);
         if (!closing && menu === name && (name !== "control" || tab === preferredTab)) {
             closeMenu();
@@ -226,6 +249,11 @@ ShellRoot {
             FocusScope {
                 anchors.fill: parent
                 focus: true
+                Keys.onPressed: event => {
+                    if (root.terminal && (event.modifiers & Qt.ControlModifier) && root.contextPage === ""
+                        && [Qt.Key_Left, Qt.Key_Right].includes(event.key))
+                        event.accepted = overviewFrame.cycleTerminalTab(event.key === Qt.Key_Right ? 1 : -1);
+                }
                 Keys.onEscapePressed: {
                     if (root.contextPage !== "") root.contextPage = "";
                     else root.closeMenu();
@@ -386,16 +414,67 @@ ShellRoot {
                                 maskInverted: true
                                 maskSource: overviewCutout
                             }
+                            function cycleTerminalTab(direction) {
+                                let selected = 0;
+                                for (let i = 0; i < overviewTabs.count; ++i) {
+                                    if (overviewTabs.itemAt(i)?.selected) { selected = i; break; }
+                                }
+                                const next = overviewTabs.itemAt((selected + direction + overviewTabs.count) % overviewTabs.count);
+                                if (!next) return false;
+                                next.clicked();
+                                next.forceActiveFocus();
+                                return true;
+                            }
                             Item {
                                 id: overviewContent
                                 anchors.fill: parent
+                                Rectangle {
+                                    id: consoleHeader
+                                    visible: root.terminal
+                                    anchors.top: parent.top
+                                    width: parent.width
+                                    height: visible ? 30 : 0
+                                    color: "transparent"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "~ / " + (root.menu === "control" ? root.tab : root.menu)
+                                            font.family: "Monocraft"
+                                            font.pixelSize: 14
+                                            color: Colors.cfg.primary
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+←/→  Tabs    Esc  Close"
+                                            font.family: "Monocraft"
+                                            font.pixelSize: 11
+                                            color: Colors.cfg.text
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 1
+                                        color: Qt.alpha(Colors.cfg.primary, 0.32)
+                                    }
+                                }
                                 Row {
                                     id: navigation
+                                    anchors.top: consoleHeader.bottom
+                                    anchors.topMargin: root.terminal ? 5 : 0
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     transformOrigin: Item.Top
                                     scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
-                                    spacing: 7
+                                    spacing: root.terminal ? 2 : 7
                                     Repeater {
+                                        id: overviewTabs
                                         model: [
                                             ["control", "dashboard", "Overview"], ["media", "", "Media"],
                                             ["wifi", "", "Wi-Fi"], ["bluetooth", "", "Bluetooth"],
@@ -410,23 +489,29 @@ ShellRoot {
                                                 && (modelData[0] !== "control" || root.tab === modelData[1])
                                             text: modelData[2]
                                             horizontalPadding: 10
-                                            implicitHeight: 32
+                                            implicitHeight: root.terminal ? 29 : 32
+                                            activeFocusOnTab: true
                                             contentItem: Text {
-                                                text: tool.text
+                                                text: root.terminal && tool.selected ? "[" + tool.text + "]" : tool.text
                                                 font.family: "Monocraft"
                                                 font.pixelSize: 14
-                                                color: tool.selected ? Colors.cfg.on_primary : Colors.cfg.text
+                                                color: tool.selected ? (root.terminal ? Colors.cfg.primary : Colors.cfg.on_primary) : Colors.cfg.text
                                                 verticalAlignment: Text.AlignVCenter
                                             }
                                             background: Rectangle {
                                                 radius: root.systemRadius
-                                                border.width: root.sekai ? 1 : 0
+                                                border.width: root.sekai || (root.terminal && tool.activeFocus) ? 1 : 0
                                                 border.color: Colors.cfg.primary
-                                                color: tool.selected ? Colors.cfg.primary : tool.hovered
+                                                color: root.terminal ? Qt.alpha(Colors.cfg.primary, tool.selected ? 0.13 : tool.hovered ? 0.08 : 0)
+                                                    : tool.selected ? Colors.cfg.primary : tool.hovered
                                                     ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
                                             }
                                             onClicked: {
                                                 root.tab = modelData[1];
+                                                if (modelData[0] === "wallpapers" && root.terminalProfile) {
+                                                    root.showTerminalWallpapers();
+                                                    return;
+                                                }
                                                 root.menu = modelData[0];
                                             }
                                         }
@@ -746,7 +831,7 @@ ShellRoot {
                                 MultiEffect {
                                     anchors.fill: parent
                                     source: contextBackdrop
-                                    blurEnabled: true
+                                    blurEnabled: !root.terminal
                                     blurMax: 32
                                     blur: 0.85
                                     autoPaddingEnabled: false
@@ -796,7 +881,7 @@ ShellRoot {
         running: root.nightRequested
         command: ["sh", "-c",
             "if command -v gammastep >/dev/null; then exec gammastep -m wayland -O \"$1\"; fi; "
-            + "exec \"/usr/bin/gammastep\" -m wayland -O \"$1\"", "sh", String(root.nightTemperature)]
+            + "exec \"$HOME/.local/bin/gammastep\" -m wayland -O \"$1\"", "sh", String(root.nightTemperature)]
         stderr: StdioCollector {
             onStreamFinished: {
                 if (root.nightRequested && text.trim())
@@ -926,6 +1011,7 @@ ShellRoot {
         id: control
         ControlPanel {
             activeTab: root.tab
+            genesisTerminal: root.terminal
             genesisNightLight: root.nightRequested && nightLight.running
             onHideMenu: root.closeMenu()
             onGenesisSettings: page => root.contextPage = page

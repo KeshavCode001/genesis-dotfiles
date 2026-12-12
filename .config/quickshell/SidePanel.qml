@@ -98,7 +98,10 @@ Scope {
     readonly property color cAccent: accentColorOf(accentSource)
     readonly property color cText: Theme.text
     readonly property color cDim: Theme.textDim
-    readonly property real bgFrac: syncOpacity ? Theme.panelOpacity : bgOpacity / 100
+    readonly property bool terminalStyle: Theme.themeType === "terminal"
+    readonly property real bgFrac: terminalStyle || syncOpacity ? Theme.panelOpacity : bgOpacity / 100
+    property bool keyboardOpened: false
+    function shellRadius(value) { return terminalStyle ? 0 : value }
 
     // quick actions that can be shown / hidden
     readonly property var allActions: [
@@ -268,7 +271,7 @@ Scope {
         refreshStates()
         panelOpen = true
     }
-    function closePanel() { panelOpen = false }
+    function closePanel() { panelOpen = false; keyboardOpened = false }
     function togglePanel() { panelOpen ? closePanel() : openPanel() }
     // Settings live on the SidePanel page of the settings app.
     function openSettings() { Quickshell.execDetached(["qs", "ipc", "call", "settings", "sidepanel"]) }
@@ -1018,6 +1021,12 @@ Scope {
     // ═════════════════════════ IPC ═════════════════════════
     IpcHandler {
         target: "sidepanel"
+        function keyboard(): void {
+            if (root.panelOpen) { root.closePanel(); return; }
+            root.clearAnchor()
+            root.keyboardOpened = true
+            root.openPanel()
+        }
         function toggle(): void { root.clearAnchor(); root.togglePanel() }
         function open(): void { root.clearAnchor(); root.openPanel() }
         function close(): void { root.closePanel() }
@@ -1074,7 +1083,7 @@ Scope {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "sidepanel"
             // keyboard focus only while the mouse is over the panel
-            WlrLayershell.keyboardFocus: (root.panelOpen && panelClip.hovered)
+            WlrLayershell.keyboardFocus: (root.panelOpen && (root.keyboardOpened || panelClip.hovered))
                                          ? WlrKeyboardFocus.Exclusive
                                          : WlrKeyboardFocus.None
 
@@ -1094,12 +1103,22 @@ Scope {
 
             Connections {
                 target: root
-                function onPanelOpenChanged() { win.refreshMask() }
+                function onPanelOpenChanged() {
+                    win.refreshMask()
+                    if (root.panelOpen && root.keyboardOpened) {
+                        keys.forceActiveFocus()
+                        Qt.callLater(() => root.focusStep(keys, true))
+                    }
+                }
             }
             Timer { running: root.panelOpen; interval: 400;  onTriggered: win.refreshMask() }
             Timer { running: root.panelOpen; interval: 1500; onTriggered: win.refreshMask() }
 
-            Component.onCompleted: keys.forceActiveFocus()
+            Component.onCompleted: {
+                keys.forceActiveFocus()
+                if (root.keyboardOpened)
+                    Qt.callLater(() => root.focusStep(keys, true))
+            }
 
             FocusScope {
                 id: keys
@@ -1227,8 +1246,8 @@ Scope {
                                 id: card
                                 width: parent.width
                                 height: Math.max(root.px(64), content.implicitHeight + root.px(24))
-                                radius: Math.min(root.cornerRadius, root.px(16))
-                                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Math.max(0.5, root.bgFrac))
+                                radius: root.shellRadius(Math.min(root.cornerRadius, root.px(16)))
+                                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, root.terminalStyle ? root.bgFrac : Math.max(0.5, root.bgFrac))
                                 border.width: wrapper.critical ? 1 : 0
                                 border.color: root.cAccent
                                 opacity: wrapper.shown ? 1 : 0
@@ -1301,7 +1320,7 @@ Scope {
                                                     required property var modelData
                                                     height: root.px(20)
                                                     width: actLabel.implicitWidth + root.px(14)
-                                                    radius: root.px(7)
+                                                    radius: root.shellRadius(root.px(7))
                                                     color: Theme.alpha(Theme.text, actArea.containsMouse ? 0.22 : 0.1)
                                                     Lbl { id: actLabel; anchors.centerIn: parent; sz: 9; text: actBtn.modelData.text }
                                                     MouseArea {
@@ -1403,7 +1422,7 @@ Scope {
                         implicitHeight: mainCol.height + 2 * pad
                         anchors.fill: parent
 
-                        radius: Theme.themeVariant?.radius ?? root.cornerRadius
+                        radius: root.shellRadius(Theme.themeVariant?.radius ?? root.cornerRadius)
                         color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, root.bgFrac)
                         border.width: Theme.themeType === "sekai" || !root.border ? 0 : 1
                         border.color: Theme.themeVariant ? Theme.border : Theme.alpha(root.cAccent, root.borderOpacity / 100)
@@ -1573,7 +1592,7 @@ Scope {
                                                     visible: dayCell.modelData.today
                                                     anchors.fill: parent
                                                     anchors.margins: 2
-                                                    radius: Theme.radius
+                                                    radius: root.shellRadius(Theme.radius)
                                                     color: Theme.alpha(root.cAccent, 0.2)
                                                     border.width: 1
                                                     border.color: root.cAccent
@@ -1773,7 +1792,7 @@ Scope {
                                                     y: rowItem.pad
                                                     width: parent.width
                                                     height: root.px(30)
-                                                    radius: root.px(10)
+                                                    radius: root.shellRadius(root.px(10))
                                                     color: Theme.alpha(Theme.text, hdrArea.containsMouse ? 0.1 : 0.04)
 
                                                     MouseArea {
@@ -1810,7 +1829,7 @@ Scope {
                                                         anchors { left: hName.right; leftMargin: root.px(6); verticalCenter: parent.verticalCenter }
                                                         width: Math.max(height, badgeTxt.implicitWidth + root.px(10))
                                                         height: root.px(16)
-                                                        radius: height / 2
+                                                        radius: root.shellRadius(height / 2)
                                                         color: Theme.alpha(Theme.text, 0.12)
                                                         Lbl { id: badgeTxt; anchors.centerIn: parent; sz: 9; text: rowItem.grpCount }
                                                     }
@@ -1881,7 +1900,7 @@ Scope {
                                                     x: root.px(6)
                                                     width: parent.width - root.px(6)
                                                     height: Math.max(root.px(52), textCol.implicitHeight + root.px(20))
-                                                    radius: root.px(12)
+                                                    radius: root.shellRadius(root.px(12))
                                                     color: Theme.alpha(Theme.text, rowItem.copied ? 0.2 : 0.06)
                                                     clip: heightAnim.running
                                                     Behavior on height {
@@ -2045,7 +2064,7 @@ Scope {
         property string glyph: "󰂚"
         width: root.px(size)
         height: width
-        radius: root.px(8)
+        radius: root.shellRadius(root.px(8))
         clip: true
         Image {
             id: im
@@ -2077,7 +2096,7 @@ Scope {
         signal clicked()
         width: root.px(base)
         height: width
-        radius: Math.round(width / 3)
+        radius: root.shellRadius(Math.round(width / 3))
         color: Theme.alpha(tint, area.containsMouse ? hot : rest)
 
         Text {
@@ -2107,7 +2126,7 @@ Scope {
             z: 100
             width: tipText.implicitWidth + root.px(14)
             height: tipText.implicitHeight + root.px(8)
-            radius: root.px(7)
+            radius: root.shellRadius(root.px(7))
             color: Theme.bg
             border.width: 1
             border.color: Theme.alpha(Theme.text, 0.15)
@@ -2127,7 +2146,7 @@ Scope {
         signal scrolled(int dir)
         activeFocusOnTab: true
         height: root.px(root.showTileLabels ? 52 : 40)
-        radius: root.px(12)
+        radius: root.shellRadius(root.px(12))
         color: Theme.alpha(Theme.text, tlArea.pressed ? 0.16 : (tlArea.containsMouse || tl.activeFocus) ? 0.1 : 0.06)
         border.width: tl.activeFocus ? 1 : 0
         border.color: root.cAccent
@@ -2170,7 +2189,7 @@ Scope {
         Rectangle {
             visible: tl.blinking
             anchors.fill: parent
-            radius: tl.radius
+            radius: root.shellRadius(tl.radius)
             color: "transparent"
             border.width: 1
             border.color: root.cAccent
@@ -2231,7 +2250,7 @@ Scope {
         Rectangle {
             anchors.fill: parent
             anchors.margins: -3
-            radius: root.px(8)
+            radius: root.shellRadius(root.px(8))
             color: "transparent"
             visible: sr.activeFocus
             border.width: 1
@@ -2260,19 +2279,19 @@ Scope {
             anchors.right: parent.right
             y: root.px(26)
             height: root.px(4)
-            radius: height / 2
+            radius: root.shellRadius(height / 2)
             color: Theme.alpha(Theme.text, 0.15)
             Rectangle {
                 width: knob.x + knob.width / 2
                 height: parent.height
-                radius: parent.radius
+                radius: root.shellRadius(parent.radius)
                 color: root.cAccent
             }
             Rectangle {
                 id: knob
                 width: root.px(14)
                 height: width
-                radius: width / 2
+                radius: root.shellRadius(width / 2)
                 anchors.verticalCenter: parent.verticalCenter
                 x: sr.ratio * (track.width - width)
                 color: root.cText

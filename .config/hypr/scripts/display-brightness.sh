@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+show_level() {
+    if [[ "$1" =~ ^[0-9]{1,3}$ ]]; then
+        qs ipc call levelindicator brightness "$1" >/dev/null 2>&1 || true
+    fi
+}
+
 # Use the compositor when this laptop only exposes ACPI backlight controls.
 device=
 native=false
@@ -47,6 +53,8 @@ if ! "$native" && [[ "$device" == acpi_video* ]]; then
     result=$(hyprctl eval "hl.config({decoration={screen_shader=[=[$shader]=]}})")
     [[ "$result" == ok ]] || { printf '%s\n' "$result" >&2; exit 1; }
     printf '%s\n' "$target" > "$state"
+    flock -u 9
+    show_level "$target"
     exit
 fi
 
@@ -60,4 +68,10 @@ if [[ ${1:-} == step ]]; then
     shift 2
     set -- -q set "$target%"
 fi
-exec brightnessctl -c backlight -d "$device" "$@"
+if [[ ${1:-} == set || ( ${1:-} == -q && ${2:-} == set ) ]]; then
+    brightnessctl -c backlight -d "$device" "$@"
+    IFS=, read -r _ _ _ percent _ < <(brightnessctl -c backlight -d "$device" -m) || exit 0
+    show_level "${percent%%%}"
+else
+    exec brightnessctl -c backlight -d "$device" "$@"
+fi

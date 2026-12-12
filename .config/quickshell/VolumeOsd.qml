@@ -199,6 +199,8 @@ Scope {
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
 
+    LevelIndicator { id: levelIndicator }
+
     Connections {
         target: root.sink?.audio ?? null
         function onVolumeChanged() { root.triggerOsd() }
@@ -245,7 +247,7 @@ Scope {
 
     // ---- OSD state ---------------------------------------------------------
     property bool ready: false; property bool showing: false; property bool showMedia: false
-    property bool pendingShow: false; property bool settingsOpen: false; property bool dragging: false
+    property bool settingsOpen: false; property bool dragging: false
     property bool pinned: false
     property bool hovered: false     // driven by a Binding inside the OSD window
     property string hoverTip: ""     // tooltip text of the control under the pointer
@@ -265,13 +267,11 @@ Scope {
 
     function triggerOsd() {
         if (!ready) return
-        if (showing) { hideTimer.restart(); return }
-        pendingShow = true
-        updateMedia()
+        levelIndicator.show("Volume", volume * 100, muted)
     }
 
     function showMediaOsd() {
-        pendingShow = false; showMedia = true; showing = true
+        showMedia = true; showing = true
         hideTimer.restart()
         updateMedia()
     }
@@ -279,7 +279,7 @@ Scope {
     function triggerMediaOsd() { if (ready) showMediaOsd() }
 
     function openSettings() {
-        pendingShow = false; settingsOpen = true; showMedia = true; showing = true
+        settingsOpen = true; showMedia = true; showing = true
         hideTimer.restart()
     }
 
@@ -287,12 +287,6 @@ Scope {
     function toggleSettings() { settingsOpen ? closeSettings() : openSettings() }
     function togglePinned() { pinned = !pinned; hideTimer.restart() }
     function closeAll() { settingsOpen = false; dragging = false; showing = false }
-
-    function finishPendingShow() {
-        if (!pendingShow) return
-        pendingShow = false; showMedia = playing; showing = true
-        hideTimer.restart()
-    }
 
     onShowingChanged: {
         if (showing) {
@@ -450,7 +444,6 @@ Scope {
             onStreamFinished: {
                 var pick = root.pickPlayer(this.text)
                 if (pick) root.applyPlayer(pick, true); else root.clearPlayer()
-                root.finishPendingShow()
             }
         }
     }

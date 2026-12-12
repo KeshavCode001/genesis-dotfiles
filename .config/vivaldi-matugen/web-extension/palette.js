@@ -17,7 +17,8 @@ async function readPalette() {
             const css = await response.text();
             const background = css.match(/--colorBg:\s*(#[0-9a-f]{6})\b/i)?.[1];
             const text = css.match(/--colorFg:\s*(#[0-9a-f]{6})\b/i)?.[1];
-            if (background && text) palette = {background, text};
+            const monochrome = /--genesis-website-monochrome:\s*1\b/.test(css);
+            if (background && text) palette = {background, text, monochrome};
         }
         return palette;
     })().catch(() => palette).finally(() => { pending = undefined; });

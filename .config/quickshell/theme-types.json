@@ -3,5 +3,14 @@
     "radius": 4,
     "stroke": 3,
     "opacity": 0.9
+  },
+  "terminal": {
+    "radius": 0,
+    "stroke": 1,
+    "shadow": 0,
+    "opacity": 0.97,
+    "panelOpacity": 0.96,
+    "accent": "wallpaper",
+    "termosFontSize": 15
   }
 }

@@ -1,0 +1,15 @@
+[opener]
+edit = [
+    { run = """termos-open "$@"""", orphan = true, desc = "Open in termos Code (Helix)" },
+]
+
+[open]
+rules = [
+    { mime = "text/*", use = "edit" },
+    { url = "*.rs", use = "edit" },
+    { url = "*.toml", use = "edit" },
+    { url = "*.md", use = "edit" },
+    { url = "*.json", use = "edit" },
+    { url = "*.py", use = "edit" },
+    { url = "*", use = "edit" },
+]

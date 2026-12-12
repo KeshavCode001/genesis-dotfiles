@@ -1,0 +1,32 @@
+# Utui configuration
+# Edit and restart Utui to apply. Run `utui setup` to configure YouTube sign-in.
+# See README.md for details.
+
+# Player executable used for both video and audio playback.
+player = "mpv"
+# Extra arguments passed to the player for video (before the URL).
+video_args = [
+    "--no-terminal",
+    "--force-window=yes",
+    "--ytdl-format=bestvideo*+bestaudio/best",
+]
+# Extra arguments passed to the player for audio-only playback.
+audio_args = [
+    "--no-terminal",
+    "--no-video",
+    "--ytdl-format=bestaudio/best",
+]
+# Cap video playback at this height in pixels (0 = best available).
+playback_height = 480
+# Entries to request from yt-dlp (1-500).
+results = 50
+# Root for downloads: `video/` and `audio/` subdirectories.
+# Write likes / Watch Later to the real account (needs cookies_browser).
+account_sync = false
+# Check GitHub for a newer release once a day (never auto-downloads).
+update_check = true
+# Optional: uncomment to read cookies from this browser.
+# cookies_browser = "vivaldi:Default"
+
+# Open the YouTube feed when UTUI starts.
+startup_feed = false

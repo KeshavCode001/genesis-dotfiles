@@ -96,10 +96,11 @@ ScrollView {
         BarPage.Card {
             BarPage.GroupLabel { text: "APPEARANCE" }
             BarPage.Note {
-                text: "Corner radius follows Overview. Opacity follows Waybar."
+                text: Theme.themeType === "terminal" ? "Square corners and Window Opacity. Placement changes apply without animation."
+                                                   : "Corner radius follows Overview. Opacity follows Waybar."
             }
             BarPage.ToggleRow {
-                visible: page.settings.position === "bar" || page.settings.position === "slide-bottom"
+                visible: Theme.themeType !== "terminal" && ["bar", "slide-bottom"].includes(page.settings.position)
                 label: "SLIDE ANIMATION"
                 checked: page.settings.barSlide ?? true
                 onToggled: value => page.change("barSlide", value)
@@ -128,6 +129,7 @@ ScrollView {
                     onToggled: value => page.change("blur", value)
                 }
                 BarPage.ToggleRow {
+                    visible: Theme.themeType !== "terminal"
                     label: "WALLPAPER PREVIEW"
                     checked: page.settings.wallpaper === true
                     onToggled: value => page.change("wallpaper", value)

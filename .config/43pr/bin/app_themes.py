@@ -72,7 +72,7 @@ def current_app_style(cfg):
             look = json.loads((shell / "state/performance.json").read_text()).get("look", {})
         except (OSError, ValueError):
             look = {}
-        radius = options.get("radius", look.get("rounding", 8))
+        radius = 0 if choice == "terminal" else options.get("radius", look.get("rounding", 8))
         return choice, max(0, min(36, int(radius))), max(0, min(8, int(options.get("stroke", 1))))
     except (OSError, ValueError, TypeError):
         return None, 0, 1
@@ -80,6 +80,8 @@ def current_app_style(cfg):
 
 def framed_css(cfg, selector, accent, secondary):
     choice, _, width = current_app_style(cfg)
+    if choice == "terminal":
+        return f"{selector} {{ box-shadow: inset 0 -{width}px {accent} !important; }}\n"
     if choice != "sekai":
         return ""
     shadow = f"inset -{width}px -{width}px {secondary}"
@@ -162,6 +164,34 @@ def vivaldi_side_frames(cfg, accent, secondary):
 
 def vivaldi_chrome(cfg, accent, secondary):
     typeface = '#browser { font-family: Monocraft, monospace !important; }\n'
+    if current_app_style(cfg)[0] == "terminal":
+        typeface += f"""
+:root {{ --genesis-website-monochrome: 1; }}
+#browser :is(.tab, .UrlBar-AddressField, .ToolbarButton-Button, .omni-dropdown, .panel) {{
+    border-radius: 0 !important;
+}}
+#browser :is(#header, .mainbar, .panel-group) {{
+    background-color: var(--colorBgLight) !important;
+}}
+#browser :is(.UrlBar-AddressField, .omni-dropdown) {{
+    background-color: var(--colorBgLighter) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, {accent} 28%, transparent) !important;
+}}
+#browser :is(.UrlBar-AddressField, .omni-dropdown, .tab .title) {{
+    font-family: Monocraft, monospace !important;
+}}
+#browser .UrlBar-AddressField:focus-within {{
+    box-shadow: inset 2px 0 {accent} !important;
+}}
+#browser .tab.active {{
+    background-color: var(--colorBgLighter) !important;
+    box-shadow: inset 0 -2px {accent} !important;
+}}
+#browser :is(button, input, a, [tabindex]):focus-visible {{
+    outline: 1px solid {accent};
+    outline-offset: -1px;
+}}
+"""
     return typeface + framed_css(cfg, "#browser .mainbar", accent, secondary) + vivaldi_side_frames(cfg, accent, secondary)
 
 
@@ -194,7 +224,7 @@ def vscode(cfg, palette, write):
         "statusBarItem.remoteBackground": "bg", "statusBarItem.remoteForeground": "fg",
         "statusBarItem.prominentBackground": "bg", "statusBarItem.prominentForeground": "fg",
         "terminal.background": "bg", "terminal.foreground": "fg",
-        "sideBarSectionHeader.background": "card",
+        "sideBarSectionHeader.background": "card", "sideBarSectionHeader.foreground": "fg",
         "editorGroupHeader.noTabsBackground": "panel",
         "editorWidget.background": "card", "editorHoverWidget.background": "card",
         "editorSuggestWidget.background": "card", "quickInput.background": "card",
@@ -205,6 +235,7 @@ def vscode(cfg, palette, write):
         "button.background": "accent", "button.foreground": "bg", "textLink.foreground": "accent",
         "list.activeSelectionBackground": "hover", "list.activeSelectionForeground": "fg",
         "list.hoverBackground": "hover", "panel.background": "panel",
+        "terminalCursor.foreground": "accent",
     }
     tokens = {
         "comment": "fg_muted", "keyword, storage": "accent", "string": "secondary",
@@ -228,6 +259,7 @@ def vscode(cfg, palette, write):
         "modernActivityBar.border", "commandCenter.border",
         "tab.border", "tab.activeBorder", "tab.activeBorderTop",
         "tab.unfocusedActiveBorderTop", "panelTitle.activeBorder", "activityBar.activeBorder",
+        "input.border", "dropdown.border", "widget.border",
         "commandCenter.activeBorder", "tab.hoverBorder", "tab.unfocusedHoverBorder",
         "toolbar.hoverOutline", "modernSash.gripForeground", "contrastBorder",
         "window.activeBorder", "window.inactiveBorder",
@@ -274,6 +306,41 @@ def vscode(cfg, palette, write):
             "modernPanel.border", "surface.border", "titleBar.border", "statusBar.border",
         ), palette["accent"] if stroke else transparent))
         workbench["tab.activeBorderTop"] = palette["secondary"] if stroke else transparent
+    if choice == "terminal":
+        workbench.update(dict.fromkeys((
+            "sideBar.border", "activityBar.border", "editorGroup.border",
+            "panel.border", "titleBar.border", "statusBar.border",
+        ), palette["border"] if stroke else transparent))
+        workbench.update(dict.fromkeys((
+            "focusBorder", "quickInputList.focusOutline", "tab.activeBorderTop",
+        ), palette["accent"]))
+        workbench.update({
+            key: palette[colors[key]] for key in (
+                "activityBar.background", "sideBar.background", "sideBarSectionHeader.background",
+                "editorGroupHeader.tabsBackground", "titleBar.activeBackground", "panel.background",
+                "tab.inactiveBackground", "commandCenter.background", "quickInput.background",
+                "input.background", "dropdown.background", "menu.background",
+            )
+        })
+        workbench.update({
+            "statusBar.background": palette["card"],
+            "statusBar.noFolderBackground": palette["card"],
+            "activityBar.activeBorder": palette["accent"],
+            "panelTitle.activeBorder": palette["accent"],
+            "sideBarSectionHeader.foreground": palette["accent"],
+            "list.hoverBackground": palette["hover"],
+            "list.activeSelectionBackground": palette["highlight"],
+            "quickInputList.focusBackground": palette["highlight"],
+            "menu.selectionBackground": palette["highlight"],
+            "editor.lineHighlightBackground": palette["panel"],
+            "terminal.border": palette["border"],
+            "terminal.background": palette["bg"],
+            "statusBarItem.hoverBackground": palette["highlight"],
+        })
+        workbench.update(dict.fromkeys((
+            "input.border", "dropdown.border", "menu.border", "widget.border",
+            "commandCenter.border", "sideBarSectionHeader.border",
+        ), palette["border"]))
     token_colors = [
         {"scope": scope.split(", "), "settings": {"foreground": palette[role]}}
         for scope, role in tokens.items()
@@ -291,6 +358,9 @@ def vscode(cfg, palette, write):
         raw = file.read()
     updated = vscode_setting(raw, "workbench.colorTheme", lambda _: title)
     updated = vscode_setting(updated, "window.titleBarStyle", lambda _: "custom")
+    for key in ("editor.smoothScrolling", "workbench.list.smoothScrolling",
+                "terminal.integrated.smoothScrolling"):
+        updated = vscode_setting(updated, key, lambda current: True if current is None else current)
     updated = vscode_setting(updated, "window.commandCenter", lambda _: True)
     updated = vscode_setting(updated, "workbench.experimental.modernUI", lambda _: True)
     # Pre-1.147 builds use Compact mode for square pane edges.
@@ -378,6 +448,24 @@ def discord(cfg, palette):
 #app-mount :is({headers}) > :is([class*="upperContainer_"], [class*="themed_"]),
 #app-mount :is([class*="searchBar_"], [class*="searchBox_"])::before {{
     border-radius: {radius}px !important;
+}}
+"""
+    if choice == "terminal":
+        block += f"""
+#app-mount :is([class*="sidebarList_"], [class*="membersWrap_"], [class*="peopleColumn_"]) {{
+    background-color: var(--background-base-lower) !important;
+    box-shadow: inset 0 0 0 1px {palette["border"]} !important;
+}}
+#app-mount :is([class*="subtitleContainer_"], [class*="channelTextArea_"], [class*="searchBar_"],
+              [role="menu"]) {{
+    background-color: var(--background-floating) !important;
+    border-radius: 0 !important;
+    box-shadow: inset 0 0 0 1px {palette["border"]} !important;
+}}
+#app-mount [role="menuitem"] {{ border-radius: 0 !important; }}
+#app-mount :is([aria-current="page"], [role="menuitem"]:focus-visible,
+              [class*="channelTextArea_"]:focus-within) {{
+    box-shadow: inset 2px 0 var(--accent-2) !important;
 }}
 """
     if choice == "sekai":
@@ -568,13 +656,47 @@ def obsidian(cfg, pal, write):
     rules = "\n".join(f"  --{name}: {value} !important;" for name, value in values.items())
     css = f"body.theme-dark, body.theme-light {{\n{rules}\n}}\n"
     choice, radius, stroke = current_app_style(cfg)
-    edge = stroke if choice == "sekai" else 1
+    edge = stroke if choice in ("sekai", "terminal") else 1
     depth = edge * 2 if choice == "sekai" else edge
+    if choice == "terminal":
+        css += """body:is(.theme-dark, .theme-light) {
+  --font-interface: Monocraft, monospace !important;
+  --radius-s: 0px;
+  --radius-m: 0px;
+  --radius-l: 0px;
+  --input-radius: 0px;
+  --tab-radius: 0px;
+  --font-monospace: Monocraft, monospace;
+}
+body:is(.theme-dark, .theme-light) :is(.workspace-tab-header-inner-title, .view-header-title, .nav-folder-title-content) {
+  font-family: var(--font-interface);
+  letter-spacing: 0.025em;
+}
+body:is(.theme-dark, .theme-light) .markdown-rendered blockquote {
+  border-inline-start: 2px solid var(--interactive-accent);
+}
+body:is(.theme-dark, .theme-light) :is(.menu, .modal, .prompt) {
+  background: var(--background-secondary-alt) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+}
+body:is(.theme-dark, .theme-light) :is(.prompt-input, .modal-header, .view-header) {
+  box-shadow: inset 0 -1px var(--background-modifier-border);
+}
+body:is(.theme-dark, .theme-light) :is(.nav-folder-title, .nav-file-title, .suggestion-item).is-selected,
+body:is(.theme-dark, .theme-light) .nav-file-title.is-active {
+  background-color: var(--text-selection) !important;
+  box-shadow: inset 2px 0 var(--interactive-accent);
+}
+body:is(.theme-dark, .theme-light) :is(button, input, a, [tabindex]):focus-visible {
+  outline: 1px solid var(--interactive-accent) !important;
+  outline-offset: -1px;
+}
+"""
     panels = ":is(.workspace-tab-header-container, .workspace-tab-container)"
     rails = ":is(.workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar)"
     frame = f"""
 body:is(.theme-dark, .theme-light) {{
-  --genesis-panel-surface: color-mix(in srgb, var(--background-secondary) 48%, transparent);
+  --genesis-panel-surface: color-mix(in srgb, var(--background-secondary) {74 if choice == "terminal" else 48}%, transparent);
   --genesis-panel-radius: {radius}px;
   --genesis-panel-edge: {edge}px;
   --genesis-panel-depth: {depth}px;
@@ -723,6 +845,12 @@ body:is(.theme-dark, .theme-light) .empty-state-action:hover {{
   background-color: var(--background-modifier-hover);
   color: var(--text-accent);
 }}
+"""
+    if choice == "terminal":
+        frame += """
+body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header.is-active .workspace-tab-header-inner {
+  box-shadow: inset 0 -2px var(--interactive-accent) !important;
+}
 """
     snippets = {"genesis-matugen": css, "genesis-panel-style": frame}
     for vault in json.loads(registry.read_text()).get("vaults", {}).values():

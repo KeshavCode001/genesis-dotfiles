@@ -1,0 +1,7 @@
+name = "genesis"
+text_bright = "{{fg}}"
+text_muted = "{{fg_dim}}"
+text_dim = "{{border}}"
+accent = "{{accent}}"
+download = ["{{border}}", "{{accent}}", "{{fg}}"]
+upload = ["{{border}}", "{{term5}}", "{{fg}}"]

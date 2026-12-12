@@ -242,7 +242,7 @@ Singleton {
         opts.showAppName = true; opts.showTray = true;
         opts.fontUI = "Adwaita Sans"; opts.clockSize = 17;
         opts.windowRounding = 0;
-        opts.motionBlur = true; opts.motionBlurSamples = 7;
+        opts.motionBlur = true; opts.motionBlurSamples = 32;
         root.applyEffects();   // this one does not notice by itself: it has to be pushed to Hyprland
         // favApps and language are NOT touched on purpose: "restore defaults"
         // is for the appearance, and neither the favourites nor the language
@@ -304,7 +304,7 @@ Singleton {
             // changed.
             property int windowRounding: 0
             property bool motionBlur: true
-            property int motionBlurSamples: 7
+            property int motionBlurSamples: 32
 
             property string fontUI: "Adwaita Sans"
             property int clockSize: 17

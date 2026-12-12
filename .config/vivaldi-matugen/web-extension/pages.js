@@ -35,12 +35,18 @@ function documentFixes(palette) {
 }
 
 async function refresh() {
-    if (!enabled || pending) return;
+    if (pending) return;
     pending = true;
     try {
         const palette = await requestMatugenPalette("matugen-palette");
-        if (!enabled || !palette) return;
-        const key = palette.background + palette.text;
+        if (!palette) return;
+        const monochrome = palette.monochrome === true;
+        if (!enabled && !monochrome) {
+            if (applied) DarkReader.disable();
+            applied = undefined;
+            return;
+        }
+        const key = [palette.background, palette.text, monochrome].join(":");
         if (key === applied) return;
         // Rebuild the page's generated styles, including the base stylesheet.
         if (applied) {
@@ -48,9 +54,11 @@ async function refresh() {
             applied = undefined;
         }
         DarkReader.enable({
-            darkSchemeBackgroundColor: palette.background,
-            darkSchemeTextColor: palette.text
-        }, documentFixes(palette));
+            darkSchemeBackgroundColor: monochrome ? "#101010" : palette.background,
+            darkSchemeTextColor: monochrome ? "#eeeeee" : palette.text,
+            grayscale: monochrome ? 100 : 0,
+            selectionColor: monochrome ? "#606060" : "auto"
+        }, monochrome ? {ignoreImageAnalysis: ["*"]} : documentFixes(palette));
         applied = key;
     } catch {
         // Keep the current colors while the local palette is unavailable.
@@ -61,11 +69,7 @@ async function refresh() {
 
 function configure({allSites = true, overrides = {}}) {
     enabled = overrides[location.hostname] ?? allSites;
-    if (enabled) refresh();
-    else if (applied) {
-        DarkReader.disable();
-        applied = undefined;
-    }
+    refresh();
 }
 
 chrome.storage.local.get(["allSites", "overrides"]).then(configure);

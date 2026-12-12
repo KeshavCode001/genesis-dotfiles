@@ -75,6 +75,12 @@ picker = picker.replace("                OpacityMask {",
 write(modules / "GenesisWallpaperSelector.qml", picker)
 
 control_dir = modules / "Bar/Menus/ControlPanel"
+def terminal_corners(source):
+    source = replace(source, "    id: root", "    id: root\n    property bool genesisTerminal: false")
+    return re.sub(r"(?m)^( +radius: )(?!root\.genesisTerminal)([^\n]+)$",
+                  r"\1root.genesisTerminal ? 0 : (\2)", source)
+
+
 dashboard = control_dir / "DashboardTab.qml"
 dashboard_text = dashboard.read_text().replace("        nightLightProc.running = false;\n", "")
 dashboard_text = re.sub(r"    function toggleNightLight\(\) \{.*?\n    \}\n\n", "", dashboard_text, count=1, flags=re.S)
@@ -95,31 +101,111 @@ for page, action in [
     if current not in dashboard_text:
         current = "onClicked: " + ("root.toggleNightLight()" if page == "display" else action)
     dashboard_text = replace(dashboard_text, current, patched)
-write(dashboard, dashboard_text)
+dashboard_text = re.sub(r"(?m)^( +)DashboardQuickToggle \{\n(?! +genesisTerminal:)",
+                        r"\1DashboardQuickToggle {\n\1    genesisTerminal: root.genesisTerminal\n", dashboard_text)
+if "id: genesisAlbumPanel" not in dashboard_text:
+    start = dashboard_text.index("            Item {\n                id: playerContainer")
+    end = dashboard_text.index("            ColumnLayout {\n                Layout.fillWidth: true\n                spacing: 2", start)
+    dashboard_text = dashboard_text[:start] + """            ColumnLayout {
+                id: genesisAlbumPanel
+
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 210
+                spacing: 5
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: width
+                    radius: 0
+                    clip: true
+                    color: Colors.cfg.surfaceContainerLowest
+
+                    Image {
+                        id: albumCover
+                        anchors.fill: parent
+                        source: root.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: albumCover.status !== Image.Ready
+                        text: "music_note"
+                        color: root.color1
+                        font.pixelSize: 32
+                        font.family: "Material Symbols Rounded"
+                    }
+                }
+
+                Slider {
+                    id: trackProgress
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 20
+                    from: 0
+                    to: Math.max(1, root.player?.length ?? 0)
+                    value: Math.max(0, Math.min(to, root.player?.position ?? 0))
+                    enabled: (root.player?.length ?? 0) > 0 && root.player?.canSeek !== false
+                    Accessible.name: "Playback position"
+                    leftPadding: 0
+                    rightPadding: 0
+                    onMoved: {
+                        if (!root.player || !enabled) return;
+                        root.player.position = value;
+                        root.player.positionChanged();
+                    }
+                    background: Rectangle {
+                        x: trackProgress.leftPadding
+                        y: (trackProgress.height - height) / 2
+                        width: trackProgress.availableWidth
+                        height: 4
+                        color: Qt.alpha(root.textColor, 0.22)
+                        Rectangle {
+                            width: parent.width * trackProgress.visualPosition
+                            height: parent.height
+                            color: root.color1
+                        }
+                    }
+                    handle: Rectangle {
+                        x: trackProgress.leftPadding + trackProgress.visualPosition * (trackProgress.availableWidth - width)
+                        y: (trackProgress.height - height) / 2
+                        width: 8
+                        height: 8
+                        color: root.color1
+                        visible: trackProgress.enabled
+                        border.width: trackProgress.activeFocus ? 1 : 0
+                        border.color: root.textBright
+                    }
+                }
+            }
+
+""" + dashboard_text[end:]
+write(dashboard, terminal_corners(dashboard_text))
 
 toggle = control_dir / "DashboardQuickToggle.qml"
 toggle_text = replace(toggle.read_text(), '    signal clicked()',
     '    signal clicked()\n    signal contextRequested()')
 toggle_text = replace(toggle_text, '            hoverEnabled: true',
     '            hoverEnabled: true\n            acceptedButtons: Qt.LeftButton | Qt.RightButton')
-write(toggle, replace(toggle_text, '            onClicked: {',
+write(toggle, terminal_corners(replace(toggle_text, '            onClicked: {',
     '            onClicked: mouse => {\n                if (mouse.button === Qt.RightButton) {\n'
-    '                    root.contextRequested();\n                    return;\n                }'))
+    '                    root.contextRequested();\n                    return;\n                }')))
 
 control = control_dir / "ControlPanel.qml"
 control_text = re.sub(
     r"^ +(?:signal genesisSettings\(string page\)|signal genesisToggleNightLight\(\)|"
-    r"property bool genesisNightLight: false|nightLightActive: root.genesisNightLight|"
+    r"property bool genesisNightLight: false|nightLightActive: root.genesisNightLight|genesisTerminal: root.genesisTerminal|"
     r"onGenesisSettings: page => root.genesisSettings\(page\)|"
     r"onGenesisToggleNightLight: root.genesisToggleNightLight\(\))\n",
     "", control.read_text(), flags=re.M)
 control_text = replace(control_text, '    signal hideMenu()',
     '    signal hideMenu()\n    signal genesisSettings(string page)\n'
     '    signal genesisToggleNightLight()\n    property bool genesisNightLight: false')
-write(control, replace(control_text, '                DashboardTab {',
-    '                DashboardTab {\n                    nightLightActive: root.genesisNightLight\n'
+write(control, terminal_corners(replace(control_text, '                DashboardTab {',
+    '                DashboardTab {\n                    genesisTerminal: root.genesisTerminal\n'
+    '                    nightLightActive: root.genesisNightLight\n'
     '                    onGenesisSettings: page => root.genesisSettings(page)\n'
-    '                    onGenesisToggleNightLight: root.genesisToggleNightLight()'))
+    '                    onGenesisToggleNightLight: root.genesisToggleNightLight()')))
 
 notifications = modules / "Bar/Menus/ControlPanel/NotificationsTab.qml"
 write(notifications, replace(notifications.read_text(),
@@ -142,7 +228,7 @@ floating = serpantinum / "quickactions/Floating.qml"
 source = floating.read_text()
 surface_tint = '''kind: "quickactions"
                 readonly property var genesisFrame: Config.rawSettings.theme?.genesisSekai ?? null
-                color: Qt.alpha(Qt.tint(ThemeBackend.base,
+                color: Qt.alpha(Config.rawSettings.theme?.genesisTerminal ? "#080808" : Qt.tint(ThemeBackend.base,
                                 Qt.alpha(ThemeBackend.primary, Config.rawSettings.theme?.genesisTint ?? 0.15)),
                                 ThemeBackend.elementOpacity)
                 blur: false'''
@@ -151,13 +237,20 @@ installed_tint = '''kind: "quickactions"
                                 ThemeBackend.elementOpacity)
                 blur: false'''
 if surface_tint not in source:
-    if installed_tint in source:
+    previous_tint = surface_tint.replace('Config.rawSettings.theme?.genesisTerminal ? "#080808" : ', "")
+    if previous_tint in source:
+        existing = previous_tint
+    elif installed_tint in source:
         existing = installed_tint
     elif 'kind: "quickactions"\n                blur: false' in source:
         existing = 'kind: "quickactions"\n                blur: false'
     else:
         existing = 'kind: "quickactions"'
     source = replace(source, existing, surface_tint)
+# Normalize the generated frame before reapplying it, including older rounded variants.
+source = re.sub(r'(?ms)^            GenesisKeycap \{\n'
+                r'                readonly property var card: sidebarSurface\.rects\[0\].*?'
+                r'^            \}\n\n', "", source)
 source = replace(source, "            Item {\n                id: sidebarContainer",
     '''            GenesisKeycap {
                 readonly property var card: sidebarSurface.rects[0]
@@ -178,6 +271,146 @@ source = replace(source, "            Item {\n                id: sidebarContain
 source = source.replace(
     'let br = (typeof ThemeBackend !== "undefined" && ThemeBackend.borderRadius !== undefined) ? ThemeBackend.borderRadius : 8;',
     'let br = Config.rawSettings.theme?.genesisEdgeRadius ?? ThemeBackend.borderRadius;')
+source = re.sub(r"(?m)^                        const tab = event.key - Qt.Key_1;\n"
+                r"                        if \(Config.rawSettings.theme\?\.genesisTerminal[^\n]*\n"
+                r"                            floatingWidget.activeIndex = tab;\n"
+                r"                            event.accepted = true;\n"
+                r"                            return;\n                        \}\n", "", source)
+source = replace(source, """                    if (event.accepted) return;
+                    if (event.key === Qt.Key_Tab) {""", """                    if (event.accepted) return;
+                    if (event.key === Qt.Key_Escape) {
+                        floatingWidget.closePanel();
+                        event.accepted = true;
+                        return;
+                    }
+                    if (!floatingWidget.hasInputFocus) {
+                        if ([Qt.Key_Up, Qt.Key_Left, Qt.Key_Down, Qt.Key_Right].includes(event.key)) {
+                            floatingWidget.cycleTab([Qt.Key_Up, Qt.Key_Left].includes(event.key) ? -1 : 1);
+                            event.accepted = true;
+                            return;
+                        }
+                    }
+                    if (event.key === Qt.Key_Tab) {""")
+# The attached surface and the foreground card share these radii.
+for radius, size in (("containerRadius", 16), ("outerCornerRadius", 24)):
+    source = replace(source, f"property real {radius}: s({size})",
+                     f"property real {radius}: Config.rawSettings.theme?.genesisTerminal ? 0 : s({size})")
+source = re.sub(r"(?m)^( +radius: )(?!Config\.rawSettings\.theme\?\.genesisTerminal)([^\n]+)$",
+                r"\1Config.rawSettings.theme?.genesisTerminal ? 0 : (\2)", source)
+source = re.sub(r"(?ms)^                        Rectangle \{\n"
+                r"                            id: genesisConsoleHeader\n.*?"
+                r"^                        \}\n\n", "", source)
+source = replace(source, """                        Repeater {
+                            id: moduleRepeater""", """                        Rectangle {
+                            id: genesisConsoleHeader
+                            readonly property bool terminal: Config.rawSettings.theme?.genesisTerminal === true
+                            visible: terminal && floatingWidget.isExpanded
+                            height: visible ? floatingWidget.s(51) : 0
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: floatingWidget.s(4)
+                            z: 11
+                            color: Qt.alpha(ThemeBackend.crust, ThemeBackend.elementOpacity)
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: floatingWidget.s(6)
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.topMargin: floatingWidget.s(4)
+                                text: "$ " + floatingWidget.getTabName(floatingWidget.activeIndex).toLowerCase()
+                                font.family: "Monocraft"
+                                font.pixelSize: floatingWidget.s(11)
+                                color: ThemeBackend.text
+                                elide: Text.ElideRight
+                            }
+
+                            Row {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: floatingWidget.s(3)
+                                Repeater {
+                                    model: floatingWidget.tabModules
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool selected: floatingWidget.activeIndex === index
+                                        width: parent.width / floatingWidget.tabCount
+                                        height: floatingWidget.s(23)
+                                        color: selected ? Qt.alpha(ThemeBackend.primary, 0.16) : "transparent"
+                                        border.width: selected ? 1 : 0
+                                        border.color: Qt.alpha(ThemeBackend.primary, 0.45)
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: (index + 1) + " " + modelData.id.replace("calculator", "calc")
+                                            font.family: "Monocraft"
+                                            font.pixelSize: floatingWidget.s(9)
+                                            color: selected ? ThemeBackend.text : ThemeBackend.subtext1
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: floatingWidget.activeIndex = index
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: Qt.alpha(ThemeBackend.primary, 0.32)
+                            }
+                        }
+
+                        Repeater {
+                            id: moduleRepeater""")
+source = replace(source, """                                id: contentLoader
+                                z: 10
+                                anchors.fill: parent
+                                anchors.topMargin: floatingWidget.s(4)""", """                                id: contentLoader
+                                z: 10
+                                anchors.fill: parent
+                                anchors.topMargin: floatingWidget.s(4) + genesisConsoleHeader.height""")
+source = replace(source, """                                            text: floatingWidget.getTabIcon(index)
+                                            rotation:""", """                                            text: genesisConsoleHeader.terminal ? String(index + 1) : floatingWidget.getTabIcon(index)
+                                            rotation:""")
+source = replace(source, """                                            font.family: ThemeBackend.iconFont
+                                            font.pixelSize: floatingWidget.s(14)
+                                            font.bold: true
+                                            color: barPill.isHovered""", """                                            font.family: genesisConsoleHeader.terminal ? "Monocraft" : ThemeBackend.iconFont
+                                            font.pixelSize: floatingWidget.s(14)
+                                            font.bold: true
+                                            color: barPill.isHovered""")
+source = replace(source, 'text: "~ / " + floatingWidget.getTabName(floatingWidget.activeIndex).toLowerCase()',
+    'text: "$ " + floatingWidget.getTabName(floatingWidget.activeIndex).toLowerCase()')
+source = re.sub(r'(?m)^( +)color: isActive \? "transparent" : \(isPressed.*$',
+    lambda match: match[1] + 'color: genesisConsoleHeader.terminal ? (isActive ? ThemeBackend.crust : "transparent") : ('
+        + match[0].strip().removeprefix("color: ") + ')', source)
+source = replace(source,
+    'color: highlightGlass.active ? ThemeBackend.text : ThemeBackend.crust\n                                            rotation:',
+    'color: genesisConsoleHeader.terminal ? ThemeBackend.text : (highlightGlass.active ? ThemeBackend.text : ThemeBackend.crust)\n'
+    '                                            rotation:')
+source = replace(source, 'text: floatingWidget.getTabName(index)\n                                            font.family:',
+    'text: genesisConsoleHeader.terminal ? "[" + floatingWidget.getTabName(index) + "]" : floatingWidget.getTabName(index)\n'
+    '                                            font.family:')
+source = replace(source, '                    if (!floatingWidget.hasInputFocus) {\n                        if ([Qt.Key_Up',
+    '                    if (!floatingWidget.hasInputFocus) {\n'
+    '                        const tab = event.key - Qt.Key_1;\n'
+    '                        if (Config.rawSettings.theme?.genesisTerminal && tab >= 0 && tab < floatingWidget.tabCount) {\n'
+    '                            floatingWidget.activeIndex = tab;\n'
+    '                            event.accepted = true;\n'
+    '                            return;\n'
+    '                        }\n'
+    '                        if ([Qt.Key_Up')
+source = replace(source, 'color: highlightGlass.active ? "transparent" : ThemeBackend.mauve',
+    'color: genesisConsoleHeader.terminal ? Qt.alpha(ThemeBackend.primary, 0.15) : (highlightGlass.active ? "transparent" : ThemeBackend.mauve)')
+source = replace(source, 'id: highlightGlass\n                                    anchors.fill: parent',
+    'id: highlightGlass\n                                    visible: !genesisConsoleHeader.terminal\n                                    anchors.fill: parent')
 write(floating, source)
 
 for component in modules.rglob("*.qml"):
@@ -237,6 +470,8 @@ source = floating.read_text().replace(
 source = source.replace(
     'floatingWidget.activeEdge === "right" ? floatingWidget.visibleProgress : 1',
     '["right", "bottom"].includes(floatingWidget.activeEdge) ? floatingWidget.visibleProgress : 1')
+source = re.sub(r"(?m)^( +radius: )(?!Config\.rawSettings\.theme\?\.genesisTerminal)([^\n]+)$",
+                r"\1Config.rawSettings.theme?.genesisTerminal ? 0 : (\2)", source)
 write(floating, source)
 
 # Leave the right-side controls inside the output while their surface opens.
@@ -251,6 +486,8 @@ source = replace(source,
                  """                rotation: floatingWidget.targetRotation
                 opacity: ["right", "bottom"].includes(floatingWidget.activeEdge) ? floatingWidget.visibleProgress : 1
                 Behavior on rotation""")
+source = re.sub(r"(?m)^( +radius: )(?!Config\.rawSettings\.theme\?\.genesisTerminal)([^\n]+)$",
+                r"\1Config.rawSettings.theme?.genesisTerminal ? 0 : (\2)", source)
 write(floating, source)
 
 source = floating.read_text()
@@ -258,6 +495,8 @@ for edge, dock in (("left", "Left"), ("right", "Right"), ("bottom", "Bottom")):
     source = source.replace(f'(barPosition === "{edge}") ? 0 : (isDockOn{dock}', f'(isDockOn{dock}')
     source = source.replace(f'(barPosition === "{edge}" || !isDockOn{dock})', f'(!isDockOn{dock})')
 source = source.replace('|| edge === barPosition) return;', '|| (edge === "top" && edge === barPosition)) return;')
+source = re.sub(r"(?m)^( +radius: )(?!Config\.rawSettings\.theme\?\.genesisTerminal)([^\n]+)$",
+                r"\1Config.rawSettings.theme?.genesisTerminal ? 0 : (\2)", source)
 write(floating, source)
 
 source = floating.read_text()
@@ -267,4 +506,6 @@ source = replace(source, """                    let hiddenY = bottomBound + s(10
                  """                    return Math.floor(bottomBound - sidebarW / 2 - baseSidebarH / 2 - s(4));""")
 source = source.replace('visible: !floatingWidget.visible && (lengthA > 0 || lengthB > 0)',
                         'visible: !floatingWidget.surfaceActive && (lengthA > 0 || lengthB > 0)')
+source = re.sub(r"(?m)^( +radius: )(?!Config\.rawSettings\.theme\?\.genesisTerminal)([^\n]+)$",
+                r"\1Config.rawSettings.theme?.genesisTerminal ? 0 : (\2)", source)
 write(floating, source)

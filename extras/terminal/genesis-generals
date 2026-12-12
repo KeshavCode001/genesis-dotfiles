@@ -1,0 +1,2 @@
+#!/usr/bin/env sh
+exec "${XDG_DATA_HOME:-$HOME/.local/share}/genesis-terminal/games/Generals/play.sh" "$@"

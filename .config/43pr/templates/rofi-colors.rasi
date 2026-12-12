@@ -12,6 +12,7 @@
     fg-dark:     {{fg_dark}};
     fg-selected: {{fg_muted|alpha=ff}};
     accent:      {{qs_accent|alpha=ff}};
+    accent-ink:  {{cursor_text}};
     accent-surface: {{qs_accent|alpha=99}};
     accent-soft: {{qs_accent|alpha=45}};
     shadow-accent: {{qs_accent2}};

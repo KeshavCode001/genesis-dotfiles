@@ -1,0 +1,18 @@
+{
+  "theme": {
+    "primary": "{{accent}}",
+    "accent": "{{accent}}",
+    "text": "{{fg}}",
+    "textMuted": "{{fg_dim}}",
+    "background": "none",
+    "backgroundPanel": "{{app_bg}}",
+    "backgroundElement": "{{bg_track}}",
+    "border": "{{border}}",
+    "success": "{{term2}}",
+    "warning": "{{term3}}",
+    "error": "{{danger}}",
+    "info": "{{term6}}",
+    "secondary": "{{term5}}",
+    "markdownCode": "{{term2}}"
+  }
+}

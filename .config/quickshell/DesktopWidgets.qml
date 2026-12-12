@@ -225,8 +225,8 @@ Scope {
     }
 
     Variants {
-        model: root.editing || root.visualizerActive || root.mediaActive
-            || Object.keys(root.settings).some(key => !["visualizer", "media"].includes(key) && root.settings[key].enabled)
+        model: !Theme.terminalDesktopActive && (root.editing || root.visualizerActive || root.mediaActive
+            || Object.keys(root.settings).some(key => !["visualizer", "media"].includes(key) && root.settings[key].enabled))
             ? Quickshell.screens : []
 
         PanelWindow {

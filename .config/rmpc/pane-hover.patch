@@ -11,6 +11,13 @@ index c93cd8d..7b9c016 100644
              CTMouseEventKind::ScrollLeft => None,
              CTMouseEventKind::ScrollRight => None,
          }
+@@ -89,5 +89,6 @@ pub enum MouseEventKind {
+     RightClick,
+     ScrollDown,
+     ScrollUp,
++    Moved,
+     Drag { drag_start_position: Position },
+ }
 diff --git a/src/ui/modals/add_random_modal.rs b/src/ui/modals/add_random_modal.rs
 index b51626a..c9b7886 100644
 --- a/src/ui/modals/add_random_modal.rs

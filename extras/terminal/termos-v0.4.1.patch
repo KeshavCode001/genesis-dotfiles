@@ -1,0 +1,457 @@
+diff --git a/src/app.rs b/src/app.rs
+index 05d857c..425040a 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -9,7 +9,7 @@ use crate::session::{load_session, resolve_app_by_name, restore_into_app, save_s
+ use crate::store::{filtered_store_indices, is_installed, EntryKind, PkgManager, STORE_CATALOG, STORE_CATEGORIES};
+ use crate::sysinfo::SysTelemetry;
+ use crate::theme::{self, ThemePreset};
+-use crate::ui::wallpaper::{discover_custom_wallpapers, WallpaperKind};
++use crate::ui::wallpaper::{WallpaperKind};
+ use anyhow::Result;
+ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+ use ratatui::layout::Rect;
+@@ -49,15 +49,7 @@ impl BuiltInApp {
+         BuiltInApp::Settings,
+     ];
+ 
+-    pub const DEFAULT_DOCK: [&'static str; 7] = [
+-        "files",
+-        "terminal",
+-        "code",
+-        "git",
+-        "messages",
+-        "store",
+-        "settings",
+-    ];
++    pub const DEFAULT_DOCK: [&'static str; 4] = ["files", "terminal", "code", "git"];
+ 
+     pub fn slug(self) -> &'static str {
+         match self {
+@@ -516,7 +508,7 @@ pub struct App {
+ 
+ impl App {
+     pub fn new(config: &TermosConfig, initial_workspace: Option<usize>, fresh: bool) -> Result<Self> {
+-        let custom_wallpapers = discover_custom_wallpapers();
++        let custom_wallpapers = crate::ui::wallpaper::discover_custom_wallpapers();
+         let wallpaper = WallpaperKind::from_spec(&config.general.wallpaper, &custom_wallpapers);
+         let hx_config_path = ensure_helix_config();
+         let open_req_path = data_dir().join(format!("open_file.{}.req", std::process::id()));
+@@ -1856,7 +1848,6 @@ impl App {
+             ("Theme", "Theme: Ink", ""),
+             ("Wallpaper", "Wallpaper: Contour (2x4 Braille)", ""),
+             ("Wallpaper", "Wallpaper: Starfield (2x4 Braille)", ""),
+-            ("Wallpaper", "Wallpaper: Minimal (Dithered)", ""),
+             ("Wallpaper", "Wallpaper: Alpine (2x2 Quadrant)", ""),
+             ("Wallpaper", "Wallpaper: Matrix (Digital Rain)", ""),
+             ("Wallpaper", "Wallpaper: Nebula (2x2 Quadrant)", ""),
+@@ -1998,8 +1989,8 @@ impl App {
+             25 => self.apply_theme_preset(ThemePreset::Nord),
+             26 => self.apply_theme_preset(ThemePreset::Gruvbox),
+             27 => self.apply_theme_preset(ThemePreset::Ink),
+-            28..=33 => {
+-                let slugs = ["contour", "starfield", "minimal", "alpine", "matrix", "nebula"];
++            28..=32 => {
++                let slugs = ["contour", "starfield", "alpine", "matrix", "nebula"];
+                 let slug = slugs[idx - 28];
+                 self.wallpaper = WallpaperKind::from_spec(slug, &self.custom_wallpapers);
+                 self.config.general.wallpaper = slug.to_string();
+@@ -2009,11 +2000,11 @@ impl App {
+                     let _ = save_config(&p, &self.config);
+                 }
+             }
+-            34 => self.snap_focused_zone(SnapZone::TopLeft),
+-            35 => self.snap_focused_zone(SnapZone::TopRight),
+-            36 => self.snap_focused_zone(SnapZone::BottomLeft),
+-            37 => self.snap_focused_zone(SnapZone::BottomRight),
+-            38 => self.save_current_project_layout(),
++            33 => self.snap_focused_zone(SnapZone::TopLeft),
++            34 => self.snap_focused_zone(SnapZone::TopRight),
++            35 => self.snap_focused_zone(SnapZone::BottomLeft),
++            36 => self.snap_focused_zone(SnapZone::BottomRight),
++            37 => self.save_current_project_layout(),
+             _ => {}
+         }
+     }
+@@ -3363,8 +3354,21 @@ impl App {
+         }
+     }
+ 
++    fn return_to_normal_desktop(&mut self) {
++        let switched = std::process::Command::new("qs")
++            .args(["ipc", "call", "theme", "setThemeType", "minimal"])
++            .output()
++            .is_ok_and(|result| result.status.success());
++        if switched {
++            self.should_quit = true;
++        } else {
++            self.push_toast("Normal mode", "Genesis theme switch is unavailable", None, None);
++        }
++    }
++
+     fn handle_settings_key(&mut self, key: KeyEvent) {
+         match key.code {
++            KeyCode::Char('g' | 'G') => self.return_to_normal_desktop(),
+             KeyCode::Char('1') => self.apply_theme_preset(ThemePreset::Graphite),
+             KeyCode::Char('2') => self.apply_theme_preset(ThemePreset::Nord),
+             KeyCode::Char('3') => self.apply_theme_preset(ThemePreset::Gruvbox),
+@@ -4360,6 +4364,7 @@ impl App {
+                             for (r, action) in self.hits.settings_action_btns.clone() {
+                                 if rect_contains(r, col, row) {
+                                     match action {
++                                        "normal_mode" => self.return_to_normal_desktop(),
+                                         "tile" => {
+                                             self.drag = None;
+                                             let desk = self.hits.desktop_area;
+diff --git a/src/config.rs b/src/config.rs
+index b03bc79..c6dcdfc 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -185,7 +185,7 @@ pub fn check_no_symlink_parent(dir: &Path) -> Result<()> {
+ 
+ pub fn config_base_dir() -> PathBuf {
+     let dir = dirs::config_dir()
+-        .map(|d| d.join("termos"))
++        .map(|d| d.join("genesis-terminal"))
+         .unwrap_or_else(|| PathBuf::from(format!("/tmp/termos-cfg-{}", current_uid())));
+     let _ = ensure_private_dir(&dir, &dir);
+     dir
+@@ -194,13 +194,13 @@ pub fn config_base_dir() -> PathBuf {
+ pub fn config_path() -> Result<PathBuf> {
+     let dir = dirs::config_dir()
+         .context("Unable to resolve XDG config directory")?
+-        .join("termos");
++        .join("genesis-terminal");
+     Ok(dir.join("config.toml"))
+ }
+ 
+ pub fn data_dir() -> PathBuf {
+     let dir = dirs::data_dir()
+-        .map(|d| d.join("termos"))
++        .map(|d| d.join("genesis-terminal"))
+         .unwrap_or_else(|| PathBuf::from(format!("/tmp/termos-{}", current_uid())));
+     let _ = ensure_private_dir(&dir, &dir);
+     dir
+diff --git a/src/theme.rs b/src/theme.rs
+index 10a2864..9615b20 100644
+--- a/src/theme.rs
++++ b/src/theme.rs
+@@ -236,7 +236,7 @@ pub fn draw_os_window(
+     frame.render_widget(
+         Block::default()
+             .borders(Borders::ALL)
+-            .border_type(BorderType::Rounded)
++            .border_type(BorderType::Plain)
+             .border_style(Style::default().fg(if focused {
+                 pal.border_active
+             } else {
+diff --git a/src/ui/git_view.rs b/src/ui/git_view.rs
+index 174b1ea..295dde0 100644
+--- a/src/ui/git_view.rs
++++ b/src/ui/git_view.rs
+@@ -346,7 +346,7 @@ fn draw_commit_composer(frame: &mut Frame, app: &mut App, area: Rect) {
+     };
+     let block = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(border_fg))
+         .style(Style::default().bg(theme::WIN_ALT));
+     let content = block.inner(inner_box);
+diff --git a/src/ui/launcher.rs b/src/ui/launcher.rs
+index c9c7fff..e867967 100644
+--- a/src/ui/launcher.rs
++++ b/src/ui/launcher.rs
+@@ -30,7 +30,7 @@ pub fn draw(frame: &mut Frame, app: &mut App, area: Rect) {
+         .title(" ⊞ Applications ")
+         .title_style(Style::default().fg(pal.fg).add_modifier(Modifier::BOLD))
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .style(Style::default().bg(pal.win_bg));
+     let inner = block.inner(modal);
+@@ -157,7 +157,7 @@ pub fn draw(frame: &mut Frame, app: &mut App, area: Rect) {
+             };
+             let card_blk = Block::default()
+                 .borders(Borders::ALL)
+-                .border_type(BorderType::Rounded)
++                .border_type(BorderType::Plain)
+                 .border_style(Style::default().fg(border_col))
+                 .style(Style::default().bg(card_bg));
+             let c_in = card_blk.inner(card_rect);
+@@ -261,7 +261,7 @@ pub fn draw_help_modal(frame: &mut Frame, app: &mut App, area: Rect) {
+     frame.render_widget(Clear, modal);
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .title(Span::styled(
+             " Keyboard Shortcuts (Esc / Alt+H to close) ",
+@@ -319,7 +319,7 @@ pub fn draw_project_switcher_modal(frame: &mut Frame, app: &mut App, area: Rect)
+     frame.render_widget(Clear, modal);
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .title(Span::styled(
+             " Switch Project Directory (Alt+P) ",
+@@ -397,7 +397,7 @@ pub fn draw_add_app_modal(frame: &mut Frame, app: &mut App, area: Rect) {
+     frame.render_widget(Clear, modal);
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .title(Span::styled(
+             " Add Custom Dock App ",
+@@ -466,7 +466,7 @@ pub fn draw_command_palette(frame: &mut Frame, app: &mut App, area: Rect) {
+     frame.render_widget(Clear, modal);
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .title(Span::styled(
+             " ⌘ Command Palette (Ctrl+K) ",
+@@ -557,7 +557,7 @@ pub fn draw_quick_tray_popover(frame: &mut Frame, app: &mut App, area: Rect) {
+     frame.render_widget(Clear, modal);
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .title(Span::styled(
+             " Quick Settings ",
+@@ -622,7 +622,6 @@ pub fn draw_quick_tray_popover(frame: &mut Frame, app: &mut App, area: Rect) {
+     let wps = [
+         ("contour", " Contour "),
+         ("starfield", " Starfield "),
+-        ("minimal", " Minimal "),
+         ("alpine", " Alpine "),
+         ("matrix", " Matrix "),
+         ("nebula", " Nebula "),
+diff --git a/src/ui/mod.rs b/src/ui/mod.rs
+index 94378a3..12c6c83 100644
+--- a/src/ui/mod.rs
++++ b/src/ui/mod.rs
+@@ -407,7 +407,7 @@ fn draw_bottom_dock(frame: &mut Frame, app: &mut App, area: Rect) {
+     frame.render_widget(
+         Block::default()
+             .borders(Borders::ALL)
+-            .border_type(BorderType::Rounded)
++            .border_type(BorderType::Plain)
+             .border_style(Style::default().fg(theme::palette().dock_border))
+             .style(Style::default().bg(theme::palette().dock_bg)),
+         dock_rect,
+diff --git a/src/ui/monitor_view.rs b/src/ui/monitor_view.rs
+index 75ab572..df078fd 100644
+--- a/src/ui/monitor_view.rs
++++ b/src/ui/monitor_view.rs
+@@ -63,7 +63,7 @@ fn draw_telemetry_cards(frame: &mut Frame, app: &App, area: Rect) {
+     let cpu_box = shrink_card(cols[0]);
+     let cpu_block = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_dim))
+         .style(Style::default().bg(pal.win_alt));
+     let cpu_inner = cpu_block.inner(cpu_box);
+@@ -108,7 +108,7 @@ fn draw_telemetry_cards(frame: &mut Frame, app: &App, area: Rect) {
+     let mem_box = shrink_card(cols[1]);
+     let mem_block = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_dim))
+         .style(Style::default().bg(pal.win_alt));
+     let mem_inner = mem_block.inner(mem_box);
+@@ -155,7 +155,7 @@ fn draw_telemetry_cards(frame: &mut Frame, app: &App, area: Rect) {
+     let sys_box = shrink_card(cols[2]);
+     let sys_block = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_dim))
+         .style(Style::default().bg(pal.win_alt));
+     let sys_inner = sys_block.inner(sys_box);
+diff --git a/src/ui/settings_view.rs b/src/ui/settings_view.rs
+index 2b709d9..fa959a0 100644
+--- a/src/ui/settings_view.rs
++++ b/src/ui/settings_view.rs
+@@ -32,7 +32,7 @@ pub fn draw_settings_view(frame: &mut Frame, app: &mut App, area: Rect) {
+             Constraint::Length(1), // Header ribbon
+             Constraint::Length(1), // Hairline
+             Constraint::Length(6), // Theme preset cards
+-            Constraint::Length(5), // Wallpaper selector
++            Constraint::Length(if area.height >= 26 { 7 } else { 5 }), // Wallpaper selector
+             Constraint::Length(4), // Code Editor selector
+             Constraint::Min(5),    // Workspace actions + System info
+         ])
+@@ -48,7 +48,7 @@ pub fn draw_settings_view(frame: &mut Frame, app: &mut App, area: Rect) {
+                 Style::default().fg(pal.fg).add_modifier(Modifier::BOLD),
+             ),
+             Span::styled(
+-                "   ~/.config/termos/config.toml",
++                "   ~/.config/genesis-terminal/config.toml",
+                 Style::default().fg(pal.fg_muted),
+             ),
+         ])),
+@@ -101,7 +101,7 @@ pub fn draw_settings_view(frame: &mut Frame, app: &mut App, area: Rect) {
+ 
+         let blk = Block::default()
+             .borders(Borders::ALL)
+-            .border_type(BorderType::Rounded)
++            .border_type(BorderType::Plain)
+             .border_style(Style::default().fg(if is_active {
+                 pal.accent
+             } else {
+@@ -213,7 +213,6 @@ pub fn draw_settings_view(frame: &mut Frame, app: &mut App, area: Rect) {
+     let mut wp_options: Vec<(String, String)> = vec![
+         ("contour".to_string(), " ◌ Contour ".to_string()),
+         ("starfield".to_string(), " ✦ Starfield ".to_string()),
+-        ("minimal".to_string(), " ▤ Minimal ".to_string()),
+         ("alpine".to_string(), " ◈ Alpine ".to_string()),
+         ("matrix".to_string(), " ░ Matrix ".to_string()),
+         ("nebula".to_string(), " ◉ Nebula ".to_string()),
+@@ -336,6 +335,7 @@ pub fn draw_settings_view(frame: &mut Frame, app: &mut App, area: Rect) {
+     );
+ 
+     let action_btns = [
++        ("normal_mode", " Normal mode (G) "),
+         ("tile", " ◫ Auto-Tile (Alt+G) "),
+         ("project", " ⊞ Switch Project (Alt+P) "),
+         ("save_layout", " ▤ Save .termos.toml "),
+@@ -410,7 +410,7 @@ pub fn draw_ai_install_card(frame: &mut Frame, app: &mut App, area: Rect) {
+ 
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .style(Style::default().bg(pal.win_alt));
+     let inner = blk.inner(card);
+@@ -477,7 +477,7 @@ pub fn draw_yazi_install_card(frame: &mut Frame, app: &mut App, area: Rect) {
+ 
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .style(Style::default().bg(pal.win_alt));
+     let inner = blk.inner(card);
+@@ -544,7 +544,7 @@ pub fn draw_code_picker_card(frame: &mut Frame, app: &mut App, area: Rect) {
+ 
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .style(Style::default().bg(pal.win_alt));
+     let inner = blk.inner(card);
+@@ -663,7 +663,7 @@ pub fn draw_messages_install_card(frame: &mut Frame, app: &mut App, area: Rect)
+ 
+     let blk = Block::default()
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(pal.border_active))
+         .style(Style::default().bg(pal.win_alt));
+     let inner = blk.inner(card);
+diff --git a/src/ui/toasts.rs b/src/ui/toasts.rs
+index 8977942..341547b 100644
+--- a/src/ui/toasts.rs
++++ b/src/ui/toasts.rs
+@@ -31,7 +31,7 @@ pub fn draw_toasts(frame: &mut Frame, app: &mut App, area: Rect) {
+         frame.render_widget(Clear, rect);
+         let block = Block::default()
+             .borders(Borders::ALL)
+-            .border_type(BorderType::Rounded)
++            .border_type(BorderType::Plain)
+             .border_style(Style::default().fg(theme::palette().border_active))
+             .style(Style::default().bg(theme::palette().win_bg));
+         let inner = block.inner(rect);
+@@ -73,7 +73,7 @@ pub fn draw_clipboard_modal(frame: &mut Frame, app: &mut App, area: Rect) {
+         .title(" Clipboard History (Alt+V) ")
+         .title_style(Style::default().fg(theme::palette().fg).add_modifier(Modifier::BOLD))
+         .borders(Borders::ALL)
+-        .border_type(BorderType::Rounded)
++        .border_type(BorderType::Plain)
+         .border_style(Style::default().fg(theme::palette().border_active))
+         .style(Style::default().bg(theme::palette().win_bg));
+     let inner = block.inner(modal);
+diff --git a/src/ui/wallpaper.rs b/src/ui/wallpaper.rs
+index b146580..835f0ef 100644
+--- a/src/ui/wallpaper.rs
++++ b/src/ui/wallpaper.rs
+@@ -47,7 +47,6 @@ impl WallpaperKind {
+             "alpine" => Some(WallpaperKind::Alpine),
+             "contour" => Some(WallpaperKind::Contour),
+             "starfield" => Some(WallpaperKind::Starfield),
+-            "minimal" => Some(WallpaperKind::Minimal),
+             other => custom_files
+                 .iter()
+                 .find(|p| {
+@@ -104,7 +103,6 @@ impl WallpaperKind {
+         let mut cycle = vec![
+             WallpaperKind::Contour,
+             WallpaperKind::Starfield,
+-            WallpaperKind::Minimal,
+             WallpaperKind::Alpine,
+             WallpaperKind::Matrix,
+             WallpaperKind::Nebula,
+@@ -121,18 +119,33 @@ const MAX_WALLPAPER_BYTES: u64 = 16 * 1024 * 1024;
+ const MAX_CUSTOM_WALLPAPERS: usize = 64;
+ 
+ pub fn discover_custom_wallpapers() -> Vec<PathBuf> {
+-    let Some(base) = dirs::config_dir() else { return Vec::new(); };
+-    let root_dir = base.join("termos");
+-    let dir = root_dir.join("wallpapers");
+-    if crate::config::ensure_private_dir(&root_dir, &dir).is_err() {
+-        return Vec::new();
+-    }
++    let root = crate::config::config_base_dir();
++    let private = root.join("wallpapers");
+     let mut out = Vec::new();
+-    let Ok(rd) = fs::read_dir(&dir) else {
+-        return out;
++    if crate::config::ensure_private_dir(&root, &private).is_ok() {
++        append_custom_wallpapers(&private, &mut out);
++    }
++    if let Some(config) = dirs::config_dir() {
++        append_custom_wallpapers(&config.join("hypr/wallpapers-terminal"), &mut out);
++    }
++    out.truncate(MAX_CUSTOM_WALLPAPERS);
++    out
++}
++
++fn append_custom_wallpapers(dir: &Path, out: &mut Vec<PathBuf>) {
++    let Ok(rd) = fs::read_dir(dir) else {
++        return;
+     };
++    let first = out.len();
+     for entry in rd.flatten().take(1024) {
+         let path = entry.path();
++        if !path.file_name().and_then(|name| name.to_str()).is_some_and(|name| {
++            name.chars().count() <= 128 && !name.chars().any(char::is_control)
++                && !out.iter().any(|old| old.file_name().and_then(|n| n.to_str())
++                    .is_some_and(|n| n.to_lowercase() == name.to_lowercase()))
++        }) {
++            continue;
++        }
+         let Ok(meta) = fs::symlink_metadata(&path) else {
+             continue;
+         };
+@@ -153,9 +166,7 @@ pub fn discover_custom_wallpapers() -> Vec<PathBuf> {
+             out.push(path);
+         }
+     }
+-    out.sort();
+-    out.truncate(MAX_CUSTOM_WALLPAPERS);
+-    out
++    out[first..].sort();
+ }
+ 
+ #[derive(Clone, Copy)]

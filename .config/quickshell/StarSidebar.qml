@@ -67,7 +67,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
-                radius: Theme.radius
+                radius: Theme.panelRadius
                 color: Theme.bg
                 border.color: Theme.accent
 
@@ -131,7 +131,7 @@ Scope {
                                 font.family: Theme.fontFamily
                                 background: Rectangle {
                                     color: Qt.alpha(Theme.accentSolid, 0.09)
-                                    radius: Theme.radius
+                                    radius: Theme.panelRadius
                                 }
                                 placeholderText: request.running ? "Thinking…" : "Ask a question…"
                                 enabled: !request.running

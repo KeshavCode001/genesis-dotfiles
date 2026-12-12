@@ -1,6 +1,6 @@
 # Genesis Dotfiles
 
-An Arch-based Hyprland desktop built on [43PR](https://github.com/43PR/dotfiles), with wallpaper-based Matugen colors, two bars, Quickshell widgets, Rofi, GTK theming, and a terminal music player.
+An Arch-based Hyprland desktop built on [43PR](https://github.com/43PR/dotfiles), with wallpaper-based Matugen colors, switchable status bars, a configurable dock, a dedicated TermOS desktop, and a keyboard-first launcher.
 
 ## Install
 
@@ -10,9 +10,15 @@ On an Arch-based system with Git, sudo, internet access, and a Hyprland build th
 git clone --depth 1 https://github.com/KeshavCode001/genesis-dotfiles.git ~/genesis-dotfiles && bash ~/genesis-dotfiles/install.sh
 ```
 
-The installer upgrades Arch packages and installs the dependencies in [packages.txt](packages.txt) through pacman and an AUR helper. It copies configs into place and saves replaced files under `~/.genesis-backup.*`. Run `bash install.sh --config-only` to copy the files without package operations or service startup. This mode requires rsync.
+The same installer is available through curl.
 
-Log out and back into Hyprland. Use **Super+I** for settings, **Super+W** for wallpapers, and **Super+F10** to switch bars.
+```bash
+curl -fsSL https://raw.githubusercontent.com/KeshavCode001/genesis-dotfiles/main/install-curl.sh | bash
+```
+
+The installer upgrades Arch packages and installs the dependencies in [packages.txt](packages.txt) through pacman and an AUR helper. It copies configs into place and saves replaced files under `~/.genesis-backup.*`. Run `bash install.sh --config-only` to copy the files without package operations or service startup. This mode requires rsync. Use `bash install.sh --packages-only` to install system packages and build the Genesis terminal apps without deploying the desktop configs. The full installer builds the patched TermOS, UTUI, and RMPC clients and installs Codex CLI. Both system packages and source builds can take a while. Supported release binaries for Calinator, Flow, and TubeTUI install on x86-64.
+
+Log out and back into Hyprland. Use **Super+I** for settings, **Super+W** for wallpapers, and **Super+F10** to switch bars. **Super+Ctrl+Space** opens the action palette for window switching by app, title or workspace, Obsidian note search, MPD queueing, and browser tab search.
 
 | Path | Contents |
 | --- | --- |
@@ -26,7 +32,25 @@ Log out and back into Hyprland. Use **Super+I** for settings, **Super+W** for wa
 
 Papirus, GTK themes, and complementary fonts install as packages. The theme engine generates accent-colored folder icons. The installer downloads pinned Asura and Serpantinum snapshots for the menu and edge integrations.
 
-Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled community plugins if prompted. Enter coordinates in the weather card for local forecasts. Browser and Spotify styling can be enabled in their respective apps. This public setup ships with a starter wallpaper and an empty vault for your notes.
+Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled community plugins if prompted. Enter coordinates in the weather card for local forecasts. This public setup ships with a starter wallpaper and an empty vault for your notes.
+
+## Desktop presets and controls
+
+- **Terminal mode** uses square panels, a compact launcher, a fixed-opacity bar, monochrome website styling, and independently adjustable window, workspace, and panel animations. **Super+Ctrl+Enter** opens the fullscreen TermOS session. Its dock can launch RMPC, Browsh, UTUI, and Codex CLI. Lumon and Generals are available from the TermOS app list.
+- **Settings** includes a searchable sidebar, theme mode and palette selection, wallpaper transitions, pure black surfaces, ANSI colors, palette export and inspection, plus shortcuts to the lock screen, calendar, screenshot options, power menu, sidebar, and more.
+- **Settings → Dock** configures placement, app pins, running apps, labels, icon size, opacity and reserved space.
+- **Terminal wallpapers** use **F5** for a fullscreen preview, **F6** to favorite, **F7** for favorites, and **F8** to browse and import stills from `~/Pictures/Wallpapers` as grayscale copies. The public repo includes the procedural starters. Personal wallpaper collections are imported locally.
+- **RMPC** provides the album art, lyrics, Cava spectrum and hover-aware panels. Add owned media and optional LRC lyric files to `~/Music`, then run `mpc update`. The installer starts MPD and its MPRIS bridge.
+
+## Browser extensions and accounts
+
+**Vivaldi.** The installer copies the Genesis Matugen extension and starts its local palette service. Open `vivaldi://extensions`, enable **Developer mode**, choose **Load unpacked**, and select `~/.config/vivaldi-matugen/web-extension`. Refresh your open tabs. Along with square corners and keyboard focus outlines, Terminal mode neutralizes page UI colors while retaining image and video colors.
+
+**qutebrowser.** The installer enables the shared square-corner sheet and a media-preserving monochrome interface stylesheet for Terminal mode. The default dark-mode image policy leaves photos alone. The keybind cheatsheet includes a separate qutebrowser section.
+
+**Obsidian and VS Code.** The installer ships a starter vault, its community plugins, and the Genesis VS Code theme. Enable Obsidian community plugins after opening the vault.
+
+**UTUI, Codex and Spotify.** Use the apps' own account setup if you want to sign in. The installer does not ship profiles, cookies, API keys, music, or private notes.
 
 ## Desktop gallery
 

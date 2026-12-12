@@ -13,10 +13,17 @@ if barConfig then
     bottomBar = barConfig:read("*a"):match('"position"%s*:%s*"bottom"') ~= nil
     barConfig:close()
 end
+local terminalShell = false
+local shellState = io.open(os.getenv("HOME") .. "/.config/quickshell/state/hub.json", "r")
+if shellState then
+    terminalShell = shellState:read("*a"):match('"themeType"%s*:%s*"terminal"') ~= nil
+    shellState:close()
+end
 hl.layer_rule({
     match = { namespace = "^rofi$" },
     blur = rofiBlur == nil or rofiBlur(),
     ignore_alpha = 0.05,
+    no_anim = terminalShell,
     animation = rofiSlide == "slide-bottom" and "slide bottom"
         or (rofiSlide == "bar" or rofiSlide == true) and (bottomBar and "slide bottom" or "slide top") or nil,
 })
@@ -41,12 +48,13 @@ hl.layer_rule({
     no_anim = true,
 })
 
--- Opacity rules for all windows except fullscreen
 hl.window_rule({
-    match = { class = ".*" },
-    opacity = "1.0 override",
+    name = "genesis-terminal-square-windows",
+    match = { class = "^(io[.]genesis[.]termos|kitty|com[.]mitchellh[.]ghostty|Alacritty|foot)$" },
+    rounding = 0,
 })
 
+-- Fullscreen surfaces keep their own opacity.
 hl.window_rule({
     match = { class = ".*", fullscreen = true },
     opacity = "1.0 override",

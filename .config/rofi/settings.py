@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import urlencode
 
 root = Path.home() / ".config" / "rofi"
 state = root / "settings.json"
@@ -26,10 +27,131 @@ def hyprland(query):
         return None
 
 
-def launch(opacity_picker=False):
+def select_row(prompt, rows):
+    if not rows:
+        subprocess.run(["notify-send", prompt, "No results found"], check=False)
+        return None
+    labels = (" ".join(label.split()) for label, _ in rows)
+    result = subprocess.run(
+        ["rofi", "-dmenu", "-p", prompt, "-no-custom", "-no-show-icons",
+         "-format", "i", "-theme", str(root / "terminal.rasi"),
+         "-theme-str", "element { children: [element-text]; } listview { lines: 12; }"],
+        input="\n".join(labels), text=True, stdout=subprocess.PIPE,
+    )
+    if result.returncode == 0 and (index := result.stdout.strip()).isdigit() and int(index) < len(rows):
+        return rows[int(index)][1]
+    return None
+
+
+def focus_window(address):
+    if re.fullmatch(r"0x[0-9a-fA-F]+", address):
+        subprocess.run(["hyprctl", "dispatch", f'hl.dsp.focus({{ window = "address:{address}" }})'], check=True)
+
+
+def pick_window(browsers=False):
+    rows = []
+    for client in hyprland("clients") or []:
+        if not client.get("mapped") or client.get("hidden"):
+            continue
+        app = client.get("class", "")
+        if browsers and not (app.startswith("vivaldi-") or "qutebrowser" in app):
+            continue
+        if browsers and app.startswith("vivaldi-") and app != "vivaldi-stable":
+            continue
+        address = client.get("address", "")
+        if not re.fullmatch(r"0x[0-9a-fA-F]+", address):
+            continue
+        workspace = client.get("workspace", {}).get("name", "?")
+        title = client.get("title") or app
+        rows.append((f"[{workspace}]  {app}  ·  {title}", (address, app)))
+    selected = select_row("Browser tabs" if browsers else "Switch window", rows)
+    if selected:
+        focus_window(selected[0])
+    return selected
+
+
+def open_browser_tabs():
+    if not (selected := pick_window(browsers=True)):
+        return
+    address, app = selected
+    if "qutebrowser" in app:
+        executable = Path.home() / ".local/bin/qutebrowser"
+        subprocess.run([str(executable) if executable.is_file() else "qutebrowser",
+                        ":cmd-set-text -s :buffer"], check=True)
+    else:
+        subprocess.run(["hyprctl", "dispatch",
+                        f'hl.dsp.send_shortcut({{ mods = "", key = "F2", window = "address:{address}" }})'],
+                       check=True)
+
+
+def open_note():
+    registry = root.parent / "obsidian/obsidian.json"
+    try:
+        vaults = json.loads(registry.read_text()).get("vaults", {}).values()
+    except (OSError, ValueError):
+        vaults = []
+    rows = []
+    for vault in vaults:
+        directory = Path(vault["path"])
+        for folder, subdirs, files in os.walk(directory):
+            subdirs[:] = sorted(x for x in subdirs if not x.startswith("."))
+            for name in sorted(files):
+                if name.endswith(".md") and not name.startswith("."):
+                    path = Path(folder) / name
+                    rows.append((f"{path.stem}  ·  {directory.name}/{path.parent.relative_to(directory)}", path))
+    if note := select_row("Obsidian notes", rows):
+        subprocess.run(["xdg-open", "obsidian://open?" + urlencode({"path": str(note)})], check=True)
+
+
+def queue_song():
+    result = subprocess.run(["mpc", "--format", "%file%", "listall"], capture_output=True, text=True)
+    if result.returncode:
+        subprocess.run(["notify-send", "RMPC queue", "Could not reach MPD"], check=False)
+        return
+    songs = [(f"{Path(path).stem}  ·  {Path(path).parent}", path)
+             for path in result.stdout.splitlines() if path]
+    if song := select_row("Queue in RMPC", songs):
+        subprocess.run(["mpc", "--", "add", song], stdout=subprocess.DEVNULL, check=True)
+        subprocess.run(["notify-send", "Queued in RMPC", Path(song).stem], check=False)
+
+
+def actions():
+    entries = {
+        "Applications": [sys.executable, __file__, "--launch"],
+        "Switch window": pick_window,
+        "Open Obsidian note": open_note,
+        "Queue a song in RMPC": queue_song,
+        "Find a browser tab": open_browser_tabs,
+        "Desktop settings": ["qs", "ipc", "call", "settings", "show"],
+        "Edit launcher": ["qs", "ipc", "call", "settings", "rofi"],
+        "Edit bar": ["qs", "ipc", "call", "settings", "bar"],
+        "Notifications and quick settings": ["qs", "ipc", "call", "sidepanel", "keyboard"],
+        "Wallpapers": ["bash", str(root.parent / "hypr/scripts/wallpaper-picker.sh")],
+        "Window opacity": ["bash", str(root.parent / "hypr/scripts/opacity.sh")],
+        "Keyboard shortcuts": ["qs", "ipc", "call", "cheatsheet", "toggle"],
+    }
+    result = subprocess.run(["rofi", "-dmenu", "-p", "Desktop actions", "-no-custom",
+                             "-no-show-icons", "-theme", str(root / "terminal.rasi")],
+                            input="\n".join(entries), text=True, stdout=subprocess.PIPE)
+    if result.returncode == 0 and (command := entries.get(result.stdout.rstrip("\n"))):
+        if callable(command):
+            command()
+        else:
+            os.execvp(command[0], command)
+
+
+def apply_application_list(command):
+    command += ["-no-show-icons", "-theme-str", (root / "applications.rasi").read_text()]
+
+
+def launch(mode):
+    opacity_picker = mode == "--opacity"
+    clipboard = mode == "--clipboard"
     settings = defaults | (json.loads(state.read_text()) if state.exists() else {})
-    position = "bar" if opacity_picker else settings["position"]
-    command = ["rofi", "-dmenu", "-p", "", "-no-custom"] if opacity_picker else ["rofi", "-show", "drun"]
+    position = settings["position"]
+    command = ["rofi", "-dmenu", "-p", "", "-format", "f\ts"] if opacity_picker else ["rofi", "-show", "drun"]
+    if clipboard:
+        command = ["rofi", "-dmenu", "-p", ""]
     overview = root.parent / "quickshell/upstream/launch.sh"
     if overview.is_file():
         try:
@@ -40,11 +162,76 @@ def launch(opacity_picker=False):
     environment = os.environ.copy()
     for key in ("REVEAL", "ATTACHED", "SHAPE", "FRAME", "SEAM"):
         environment.pop("GENESIS_ROFI_" + key, None)
+    try:
+        hub = json.loads((root.parent / "quickshell/state/hub.json").read_text())
+    except (OSError, ValueError):
+        hub = {}
+    profile = hub.get("themeType")
+    opacity = hub.get("themeOverrides", {}).get("terminal", {}).get("opacity", 0.97)
+    opacity = max(0.2, min(1, opacity)) if type(opacity) in (int, float) else 0.97
+    terminal_background = f"#080808{round(opacity * 255):02x}"
+    if opacity_picker:
+        current = os.environ.get("GENESIS_OPACITY_CURRENT", "")
+        command += ["-theme", str(root / "terminal.rasi"), "-select", current,
+                    "-theme-str", """
+window { width: 360px; }
+mainbox { children: [textbox-opacity-title, inputbar, listview]; }
+inputbar { children: [entry]; }
+entry { placeholder: "Type 2–10, then Enter"; }
+textbox-opacity-title {
+    str: "Window opacity";
+    expand: false;
+    background-color: #111111;
+    text-color: @accent;
+    padding: 10px 12px;
+}
+listview { columns: 1; lines: 4; scrollbar: true; }
+scrollbar { width: 3px; handle-width: 3px; handle-color: @accent-soft; }
+element selected.normal, element selected.active { background-color: #202020; }
+element { children: [element-text]; padding: 10px; }
+element-text { horizontal-align: 0.5; }
+"""]
+        if profile == "terminal":
+            command += ["-theme-str", f"window {{ background-color: {terminal_background}; }}"]
+        os.execvpe(command[0], command, environment)
+    if profile == "terminal":
+        if position == "bar":
+            bar_path = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "43pr/waybar/config.json"
+            bar = json.loads(bar_path.read_text()) if bar_path.exists() else {}
+            position = "south" if bar.get("position") == "bottom" else "north"
+        elif position == "slide-bottom":
+            position = "south"
+        if position not in ("center", "north", "south", "west", "east",
+                             "northwest", "northeast", "southwest", "southeast"):
+            position = "center"
+        width = max(420, min(1600, int(settings["width"])))
+        rows = max(3, min(16, int(settings["height"])))
+        border = max(0, min(6, int(settings["border"])))
+        inset = max(0, min(80, int(settings["inset"])))
+        x = inset if "west" in position else -inset if "east" in position else 0
+        y = inset if "north" in position else -inset if "south" in position else 0
+        command += ["-theme", str(root / "terminal.rasi"), "-p",
+                    "Clipboard" if clipboard else "Applications"]
+        command += ["-no-show-icons", "-theme-str", """
+inputbar { background-color: #101010; }
+element { children: [element-text]; }
+element selected.normal, element selected.active { background-color: #202020; }
+"""]
+        command += ["-theme-str", f"""
+window {{ background-color: {terminal_background}; location: {position}; anchor: {position};
+          width: {width}px; border: {border}px solid; x-offset: {x}px; y-offset: {y}px; }}
+listview {{ lines: {rows}; }}
+"""]
+        if not clipboard:
+            apply_application_list(command)
+        os.execvpe(command[0], command, environment)
+    if clipboard:
+        os.execvpe(command[0], command, environment)
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     bar_path = cache / "43pr/waybar/config.json"
     bar = json.loads(bar_path.read_text()) if bar_path.exists() else {}
     bar_state = root.parent / "quickshell/state/waybar.json"
-    if (not opacity_picker and position != "slide-bottom" and bar_state.is_file()
+    if (position != "slide-bottom" and bar_state.is_file()
             and json.loads(bar_state.read_text()).get("style") == "islands"):
         position = "bar"
     side = position == "bar" and bar.get("position") in ("left", "right")
@@ -99,7 +286,7 @@ def launch(opacity_picker=False):
                 shape = "window { background-color: transparent; }"
         if side:
             width = min(width, 680)
-        rows = 9 if opacity_picker else max(3, min(16, int(settings["height"])))
+        rows = max(3, min(16, int(settings["height"])))
         command += ["-wayland-layer", "top", "-no-click-to-exit", "-theme-str", f"""
 window {{ location: {anchor}; anchor: {anchor}; width: {width}px;
          border: 0px; border-radius: @popup-{edge}-radius;
@@ -111,13 +298,16 @@ inputbar {{ expand: false; background-color: @bg-hover; text-color: @fg; border:
 element {{ border: 0px; border-radius: @genesis-system-radius; }}
 listview {{ lines: {rows}; }}
 """]
+    apply_application_list(command)
     os.execvpe(command[0], command, environment)
 
 
 if len(sys.argv) == 1:
     print(json.dumps(defaults | (json.loads(state.read_text()) if state.exists() else {})))
-elif sys.argv[1] in ("--launch", "--opacity"):
-    launch(opacity_picker=sys.argv[1] == "--opacity")
+elif sys.argv[1] == "--actions":
+    actions()
+elif sys.argv[1] in ("--launch", "--opacity", "--clipboard"):
+    launch(sys.argv[1])
 else:
     settings = defaults | json.loads(sys.argv[1])
     position = settings["position"]

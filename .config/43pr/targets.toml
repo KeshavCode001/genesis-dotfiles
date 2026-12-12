@@ -39,12 +39,12 @@ reload = ["pkill", "-USR2", "-x", "cava"]
 [hypr]
 input  = "~/.config/43pr/templates/hypr-colors.lua"
 output = "~/.config/hypr/colors.lua"
-reload = ["hyprctl", "reload"]
+reload = ["hyprctl", "eval", 'local c = dofile(os.getenv("HOME") .. "/.config/hypr/colors.lua"); hl.config({ general = { col = { active_border = c.active, inactive_border = c.inactive } } })']
 
 [waybar]
 input = "~/.config/43pr/templates/waybar-colors.css"
 output = "~/.cache/43pr/waybar/colors.css"
-reload = ["python3", "~/.config/waybar/configure.py", "refresh-strip"]
+reload = ["python3", "~/.config/waybar/configure.py", "refresh-palette"]
 
 [rmpc]
 input = "~/.config/43pr/templates/rmpc-theme.ron"
@@ -53,3 +53,23 @@ output = "~/.config/rmpc/themes/matugen.ron"
 [vivaldi]
 input = "~/.config/43pr/templates/vivaldi.css"
 output = "~/.config/vivaldi-matugen/palette.css"
+
+[ghostty]
+input = "~/.config/43pr/templates/ghostty-theme"
+output = "~/.config/ghostty/themes/Genesis"
+
+[flow]
+input = "~/.config/43pr/templates/flow-theme.toml"
+output = "~/.config/flow/themes/genesis.toml"
+
+[calinator]
+input = "~/.config/43pr/templates/calinator-colors.toml"
+output = "~/.config/omarchy/current/theme/colors.toml"
+
+[tuimessenger]
+input = "~/.config/43pr/templates/tuimessenger-theme.json"
+output = "~/.config/tuimessenger/themes/genesis.json"
+
+[utui]
+input = "~/.config/43pr/templates/utui-colors.json"
+output = "~/.config/matugen/colors.json"

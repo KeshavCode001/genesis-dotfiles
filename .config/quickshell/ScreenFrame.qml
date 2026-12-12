@@ -39,7 +39,7 @@ QtObject {
     readonly property real borderW: cfg.border ? bw : 0
     // line centre sits this far inside the window edge so the anti-aliased fringe is never clipped
     readonly property real bInset: Math.round(bw) / 2 + 1
-    readonly property real frameR: Math.max(0, cfg.frameRadius)
+    readonly property real frameR: Theme.themeType === "terminal" ? 0 : Math.max(0, cfg.frameRadius)
     // ANGLED strip corners: straight diagonal sides (bottom half of a hexagon)
     readonly property bool angled: cfg.stripCorner === "angle"
     readonly property real slope: Math.tan(Math.max(5, Math.min(75, cfg.stripAngle ?? 30)) * Math.PI / 180)

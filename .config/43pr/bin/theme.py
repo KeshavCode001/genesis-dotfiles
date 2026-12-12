@@ -3,6 +3,7 @@
 """43PR theme controller: presets + Matugen -> one semantic palette -> app files."""
 import argparse, colorsys, fcntl, json, os, re, shutil, subprocess, sys, tempfile, tomllib
 from contextlib import contextmanager
+from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import runpy
@@ -158,6 +159,8 @@ def resolve_gtk_theme(dark):
 def set_gtk_color_scheme(value):
     """Sync GTK/libadwaita/portal color-scheme with our appearance mode.
     Never raises; failures only produce warnings."""
+    if not load_state().get("sync_app_scheme", True):
+        return
     sync_gtk_ini(value == "dark")
     if not shutil.which("gsettings"):
         warn("gsettings not found; skipping GTK color-scheme sync")
@@ -191,9 +194,9 @@ def palette_appearance(pal, hint=None):
 
 def sync_appearance(st, pal, hint=None):
     """Record the effective appearance in state and sync GTK to it."""
-    mode = palette_appearance(pal, hint)
+    mode = scheduled_mode() if st.get("automatic_mode") else palette_appearance(pal, hint)
     st["mode_appearance"] = mode
-    set_gtk_color_scheme(mode)
+    set_gtk_color_scheme("dark" if desktop_style_palette({}) else mode)
     return mode
 
 
@@ -291,7 +294,7 @@ def from_wallpaper(path):
     if not shutil.which("matugen"):
         raise RuntimeError("matugen is not installed")
 
-    override = os.environ.get("MATUGEN_TYPE")
+    override = os.environ.get("MATUGEN_TYPE") or load_state().get("wallpaper_scheme")
     seed, scheme_type = probe_wallpaper(path) if not override else (None, override)
 
     MATUGEN_OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -444,6 +447,8 @@ def reload_gtk(dark=None):
     if not GTK_RELOAD.is_file():
         return
     cmd = ["bash", str(GTK_RELOAD)]
+    if desktop_style_palette({}):
+        dark = True
     if dark is None:
         dark = load_state().get("mode_appearance", "dark") == "dark"
     theme = resolve_gtk_theme(dark)
@@ -529,11 +534,84 @@ def application_surfaces(pal):
         ("app_gtk_bg", "gtk_bg", 0.09),
     ):
         rgb = bytes.fromhex(pal[role].lstrip("#"))
-        surfaces[key] = "#" + bytes(
+        surfaces[key] = pal.get(key) or "#" + bytes(
             round(base + (tint - base) * strength)
             for base, tint in zip(rgb, accent)
         ).hex()
     return surfaces
+
+
+def terminal_wallpaper_accent():
+    """Generate an accent without touching the normal desktop wallpaper or palette."""
+    try:
+        record = STATE_DIR / "terminal-wallpaper"
+        name = record.read_text().rstrip("\n") if record.is_file() else "Halftone.png"
+        if not name or Path(name).name != name:
+            return None
+        library = CFG / "hypr/wallpapers-terminal"
+        image = library / name
+        if not image.is_file() and not image.suffix:
+            image = image.with_suffix(".png")
+        if not image.is_file() or image.suffix.lower() not in IMG_EXT:
+            return None
+        override = os.environ.get("MATUGEN_TYPE") or load_state().get("wallpaper_scheme")
+        seed, scheme = (None, override) if override else probe_wallpaper(image)
+        source = ["color", "hex", seed] if seed else ["image", str(image)]
+        raw = subprocess.check_output(
+            ["matugen", *source, "-m", "dark", "-t", scheme, "--dry-run", "--json", "hex", "-q"],
+            stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10,
+        )
+        accent = json.loads(raw)["colors"]["primary"]["dark"]["color"]
+        return accent if HEX.fullmatch(accent) else None
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        return None
+
+
+def desktop_style_palette(base):
+    """Resolve Terminal's colors without replacing the saved wallpaper palette."""
+    try:
+        hub = json.loads((CFG / "quickshell/state/hub.json").read_text())
+    except (OSError, ValueError):
+        return base
+    if hub.get("themeType") != "terminal":
+        return base
+
+    options = hub.get("themeOverrides", {}).get("terminal", {})
+    accents = {"graphite": "#eceff4", "mint": "#82e8be", "violet": "#c5a8ff",
+               "amber": "#f1c47b", "ice": "#8cddf7"}
+    accent = accents.get(options.get("accent"), base.get("qs_accent", accents["graphite"]))
+    custom_accent = options.get("customAccent", "")
+    if isinstance(custom_accent, str) and HEX.fullmatch(custom_accent):
+        accent = custom_accent
+    elif base and options.get("accent", "wallpaper") == "wallpaper":
+        accent = terminal_wallpaper_accent() or accent
+    rgb = bytes.fromhex(accent[1:])
+    def terminal_surface(neutral, strength):
+        return "#" + bytes(round(neutral + (channel - neutral) * strength)
+                           for channel in rgb).hex()
+
+    palette = base.copy()
+    roles = [
+        (terminal_surface(5, .012), "bg gtk_bg qs_bg term0 app_bg app_gtk_bg"),
+        (terminal_surface(10, .028), "bg_panel qs_bg_panel app_panel"),
+        (terminal_surface(15, .043), "bg_card qs_bg_card app_card"),
+        (terminal_surface(20, .065), "bg_track qs_track_bg bg_hover"),
+        ("#eceff4", "fg gtk_fg qs_text fg_soft term7 term15 selection_fg lock_font lock_time"),
+        ("#989eaa", "fg_dim qs_text_dim fg_muted fg_dark"),
+        ("#606672", "fg_faint qs_text_faint term8"),
+        (terminal_surface(35, .20), "border qs_border border_accent qs_border_accent"),
+        (terminal_surface(30, .26), "selection_bg highlight"),
+        (accent, "accent qs_accent border_strong cursor url term4 term6 term12 lock_outline lock_check lock_date lock_media lock_password lock_layout wb_ws_active"),
+        ("#a6b2c4", "qs_accent2 term14"),
+        (("#101216" if (299 * rgb[0] + 587 * rgb[1] + 114 * rgb[2]) >= 128000 else "#f5f5f7"), "cursor_text"),
+        ("#f39499", "danger qs_danger urgent lock_fail term1 term9 wb_critical"),
+        ("#92cba0", "ok qs_ok term2 term10"),
+        ("#e6bd80", "term3 term11"),
+        ("#c4a6da", "term5 term13"),
+    ]
+    for color, keys in roles:
+        palette.update(dict.fromkeys(keys.split(), color))
+    return palette
 
 
 def apply_palette(pal):
@@ -543,6 +621,16 @@ def apply_palette(pal):
     CACHE.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=".stage-", dir=CACHE))
     hooks = []
+    base = pal
+    pal = desktop_style_palette(base)
+    prefs = load_state()
+    if prefs.get("pure_black") and palette_appearance(pal) == "dark":
+        pal = pal | dict.fromkeys(("bg", "gtk_bg", "qs_bg", "term0", "app_bg", "app_gtk_bg"), "#000000")
+    if prefs.get("standard_terminal_colors"):
+        pal = pal | dict(zip(("term1", "term2", "term3", "term4", "term5", "term6",
+                              "term9", "term10", "term11", "term12", "term13", "term14"),
+                             ("#cc0000", "#4e9a06", "#c4a000", "#3465a4", "#75507b", "#06989a",
+                              "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2")))
     render_vars = {**pal, **application_surfaces(pal)}
     app_themes = runpy.run_path(str(Path(__file__).resolve().with_name("app_themes.py")))
     try:
@@ -568,7 +656,7 @@ def apply_palette(pal):
             tmp = dst.with_name(f".{dst.name}.43pr-tmp")
             shutil.copyfile(f, tmp)
             os.replace(tmp, dst)
-        atomic_write(PALETTE, json.dumps(pal, indent=2))
+        atomic_write(PALETTE, json.dumps(base, indent=2))
         atomic_write(CACHE / "effective-palette.json", json.dumps(render_vars, indent=2))
         sync_sddm_palette(render_vars)
         queue_vivaldi_radius()
@@ -723,7 +811,7 @@ def cmd_apply(a):
         try:
             pal = json.loads(PALETTE.read_text()) if PALETTE.exists() else preset_palette("default")
             apply_palette(merged(pal))
-            mode = load_state().get("mode_appearance", "dark")
+            mode = "dark" if desktop_style_palette({}) else load_state().get("mode_appearance", "dark")
             set_gtk_color_scheme(mode)   # first run / install
             reload_gtk(mode == "dark")   # after all GTK sync
         except Exception as e:
@@ -756,20 +844,68 @@ def cmd_app_radius(a):
         apps["apply_app_themes"](CFG, colors, atomic_write, warn, False, include_editor=False)
 
 
+def scheduled_mode():
+    hour = datetime.now().hour
+    return "light" if 7 <= hour < 19 else "dark"
+
+
 def cmd_mode(a):
-    if a.value not in ("dark", "light"):
-        die("mode must be 'dark' or 'light'")
+    if a.value not in ("dark", "light", "auto"):
+        die("mode must be 'dark', 'light' or 'auto'")
     st = load_state()
-    st["mode_appearance"] = a.value
+    schedule = a.value == "auto"
+    value = scheduled_mode() if schedule else a.value
+    if getattr(a, "scheduled", False):
+        if not st.get("automatic_mode") or st.get("mode_appearance") == value:
+            return
+        schedule = True
+    st["automatic_mode"] = schedule
+    st["mode_appearance"] = value
     save_state(st)
-    set_gtk_color_scheme(a.value)             # sync GTK/libadwaita/portal color-scheme
+    set_gtk_color_scheme(value)             # sync GTK/libadwaita/portal color-scheme
     wp = st.get("wallpaper")
     if st.get("mode") == "wallpaper" and wp:
         cmd_wallpaper(argparse.Namespace(path=wp))   # reloads GTK itself
     else:
         with lock():
-            reload_gtk(a.value == "dark")
-        print(f"theme: mode set to {a.value} (no wallpaper active; will apply on next 'wallpaper' or 'auto')")
+            reload_gtk(value == "dark")
+        print(f"theme: mode set to {value} (no wallpaper active; will apply on next 'wallpaper' or 'auto')")
+
+
+def cmd_preference(a):
+    choices = {
+        "wallpaper_scheme": {"auto", "scheme-content", "scheme-tonal-spot", "scheme-vibrant", "scheme-monochrome"},
+        "pure_black": {"on", "off"},
+        "standard_terminal_colors": {"on", "off"},
+        "sync_app_scheme": {"on", "off"},
+    }
+    if a.value not in choices[a.key]:
+        die(f"invalid value for {a.key}: {a.value}")
+    with lock():
+        st = load_state()
+        if a.key == "wallpaper_scheme":
+            st[a.key] = None if a.value == "auto" else a.value
+        else:
+            st[a.key] = a.value == "on"
+        save_state(st)
+
+    if a.key == "wallpaper_scheme" and st.get("mode") == "wallpaper" and st.get("wallpaper"):
+        cmd_auto(a)
+    else:
+        cmd_apply(a)
+
+
+def cmd_reset_appearance_preferences(a):
+    with lock():
+        st = load_state()
+        for key in ("wallpaper_scheme", "pure_black", "standard_terminal_colors",
+                    "sync_app_scheme", "automatic_mode"):
+            st.pop(key, None)
+        save_state(st)
+    if st.get("mode") == "wallpaper" and st.get("wallpaper"):
+        cmd_auto(a)
+    else:
+        cmd_apply(a)
 
 
 def cmd_colorgen(a):
@@ -836,6 +972,12 @@ def main():
     s = sp.add_parser("apply"); s.set_defaults(f=cmd_apply)
     s = sp.add_parser("app-radius"); s.set_defaults(f=cmd_app_radius)
     s = sp.add_parser("mode"); s.add_argument("value"); s.set_defaults(f=cmd_mode)
+    s = sp.add_parser("update-auto-mode"); s.set_defaults(f=cmd_mode, value="auto", scheduled=True)
+    sp.add_parser("reset-appearance-preferences").set_defaults(f=cmd_reset_appearance_preferences)
+    s = sp.add_parser("preference")
+    s.add_argument("key", choices=("wallpaper_scheme", "pure_black", "standard_terminal_colors", "sync_app_scheme"))
+    s.add_argument("value")
+    s.set_defaults(f=cmd_preference)
     s = sp.add_parser("colorgen"); s.add_argument("value"); s.set_defaults(f=cmd_colorgen)
     s = sp.add_parser("list"); s.set_defaults(f=cmd_list)
     s = sp.add_parser("new"); s.add_argument("name")

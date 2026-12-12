@@ -8,7 +8,7 @@ Scope {
     id: root
 
     property bool gameFocused: false
-    readonly property bool active: Theme.trailEnabled && !gameFocused
+    readonly property bool active: Theme.trailEnabled && !gameFocused && !Theme.terminalDesktopActive
 
     Component.onCompleted: focusedWindow.running = true
     Connections {

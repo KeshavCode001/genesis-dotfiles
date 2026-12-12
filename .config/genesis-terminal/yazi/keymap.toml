@@ -1,0 +1,4 @@
+[mgr]
+prepend_keymap = [
+    { on = [ "t" ], run = """shell termos-open "dir:$0" --orphan""", desc = "Open folder in TermOS Terminal" },
+]

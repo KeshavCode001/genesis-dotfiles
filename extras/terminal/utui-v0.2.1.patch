@@ -1,0 +1,124 @@
+diff --git a/src/app.rs b/src/app.rs
+index a0ccfc8..d71b2fd 100644
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -341,6 +341,7 @@ pub enum HomeAction {
+     },
+     Saved,
+     History,
++    ShortsSearch,
+ }
+ 
+ pub struct HomeItem {
+@@ -405,7 +406,13 @@ pub const HOME_ITEMS: &[HomeItem] = &[
+             url: "https://www.youtube.com/feed/subscriptions",
+             auth: true,
+         },
+-        hidden: true,
++        hidden: false,
++    },
++    HomeItem {
++        key: "t",
++        title: "Shorts",
++        action: HomeAction::ShortsSearch,
++        hidden: false,
+     },
+ ];
+ 
+@@ -494,7 +501,11 @@ impl App {
+             feed_page: 1,
+             feed_last_page: false,
+         };
+-        app.restore_last_feed();
++        if app.config.startup_feed && app.config.cookies_browser.is_some() {
++            app.open_home_item_by_key("f");
++        } else {
++            app.restore_last_feed();
++        }
+         app
+     }
+ 
+@@ -706,6 +717,10 @@ impl App {
+     }
+ 
+     fn open_home_entry(&mut self, item: &'static HomeItem) {
++        if matches!(item.action, HomeAction::ShortsSearch) {
++            self.open_shorts_search();
++            return;
++        }
+         if let Some(index) = visible_home_items().position(|other| other.key == item.key) {
+             self.home_index = index;
+         }
+@@ -727,6 +742,7 @@ impl App {
+                     View::Home,
+                 );
+             }
++            HomeAction::ShortsSearch => unreachable!(),
+             HomeAction::Saved => {
+                 self.home_origin = Some(item.key);
+                 self.show_saved(false);
+@@ -1071,6 +1087,10 @@ impl App {
+                 self.overlay = Some(Overlay::Help);
+                 return;
+             }
++            KeyCode::Char('t') => {
++                self.open_shorts_search();
++                return;
++            }
+             KeyCode::Char('/') => {
+                 self.open_search_overlay();
+                 return;
+@@ -1942,6 +1962,11 @@ impl App {
+         });
+     }
+ 
++    fn open_shorts_search(&mut self) {
++        let value = ":shorts ".to_string();
++        self.overlay = Some(Overlay::Search(TextInput { cursor: value.len(), value }));
++    }
++
+     pub fn open_search_overlay(&mut self) {
+         self.overlay = Some(Overlay::Search(TextInput::default()));
+     }
+diff --git a/src/config.rs b/src/config.rs
+index 472edfa..8144498 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -91,6 +91,7 @@ pub struct Config {
+     pub download_dir: PathBuf,
+     pub cookies_browser: Option<String>,
+     pub account_sync: bool,
++    pub startup_feed: bool,
+     pub update_check: bool,
+ }
+ 
+@@ -117,6 +118,7 @@ impl Default for Config {
+             download_dir,
+             cookies_browser: None,
+             account_sync: true,
++            startup_feed: false,
+             update_check: true,
+         }
+     }
+diff --git a/src/yt.rs b/src/yt.rs
+index 12e2aa7..6a5b55b 100644
+--- a/src/yt.rs
++++ b/src/yt.rs
+@@ -22,7 +22,7 @@ pub const FILTER_HELP: &[(&str, &str)] = &[
+     (":video", "videos"),
+     (":movie", "movies"),
+     (":live", "live"),
+-    (":short", "shorts"),
++    (":shorts", "YouTube Shorts"),
+     (":long", "long videos"),
+     (":4k", "4K"),
+     (":hd", "HD"),
+@@ -166,7 +166,7 @@ fn filter_for(token: &str) -> Option<(&'static str, &'static str)> {
+         "video" => Some(("video", "EgIQAQ%253D%253D")),
+         "movie" => Some(("movie", "EgIQBA%253D%253D")),
+         "live" => Some(("live", "EgJAAQ%253D%253D")),
+-        "short" => Some(("short", "EgQQARgB")),
++        "short" | "shorts" => Some(("shorts", "EgIQCQ%253D%253D")),
+         "long" => Some(("long", "EgQQARgC")),
+         "4k" => Some(("4k", "EgJwAQ%253D%253D")),
+         "hd" => Some(("hd", "EgIgAQ%253D%253D")),

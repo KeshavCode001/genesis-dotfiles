@@ -23,6 +23,7 @@ Scope {
     }
     IpcHandler {
         target: "sidepanel"
+        function keyboard(): void { root.call("edge", "toggle") }
         function toggle(): void { root.call("edge", "toggle") }
         function open(): void { root.call("edge", "open") }
         function close(): void { root.call("edge", "close") }

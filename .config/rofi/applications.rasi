@@ -1,0 +1,19 @@
+window { border-radius: 0px; }
+mainbox { orientation: vertical; children: [inputbar, listview, message]; spacing: 4px; padding: 8px; }
+inputbar {
+    children: [entry];
+    background-color: @bg-hover;
+    border: 1px solid;
+    border-color: @accent-soft;
+    border-radius: 0px;
+    padding: 6px 8px;
+}
+entry { placeholder: "Search applications…"; }
+listview { fixed-height: false; spacing: 0px; scrollbar: true; }
+scrollbar { width: 3px; handle-width: 2px; handle-color: @accent-soft; }
+element { children: [element-text]; padding: 4px 6px; border: 0px; border-radius: 0px; }
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: @accent;
+    text-color: @bg;
+}
+element-text { text-color: inherit; background-color: transparent; }

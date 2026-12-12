@@ -10,6 +10,11 @@ for _ in {1..20}; do
     sleep 0.25
 done
 
+terminal_wallpaper="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/terminal-wallpaper.sh"
+if bash "$terminal_wallpaper" check && bash "$terminal_wallpaper" restore; then
+    exit 0
+fi
+
 if IFS= read -r selected < "$HOME/.cache/43pr/last-wallpaper" && [[ -f "$selected" ]]; then
     bash "$HOME/.config/quickshell/hyprquickpaper/commands.sh" "$selected" none 0 restore && exit 0
 fi

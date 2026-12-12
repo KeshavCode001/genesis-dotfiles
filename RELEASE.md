@@ -1,8 +1,9 @@
-# Genesis v1.0.0
+# Genesis Dotfiles changes
 
-- One-command install for Arch-based Hyprland systems, with backups for replaced files.
-- Quickshell, Waybar, Rofi, desktop widgets, and wallpaper-driven Matugen themes.
-- Genesis Glass and Bibata cursors, Monocraft, and package-managed Papirus and GTK themes.
-- MPD, RMPC, and Cava configuration, plus a Genesis Hub starter vault for Obsidian.
+## Desktop and browsers
 
-See the README gallery for desktop screenshots and feature demos.
+- Searchable Settings categories, palette controls, and an editable application dock.
+- Compact application search and a keyboard action palette for windows, Obsidian, MPD, and browser tabs.
+- Terminal wallpaper favorites, preview, local monochrome import, and configurable motion.
+- Shared square-corner website styling for Vivaldi and qutebrowser. Terminal mode uses a neutral interface palette and leaves web media in color.
+- Patched TermOS, UTUI, and RMPC builds and a package-only installer command.

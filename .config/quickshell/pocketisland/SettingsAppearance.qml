@@ -358,7 +358,7 @@ Flickable {
                 label: I18n.tr("Muestras")
                 hint: I18n.tr("Cuántas copias de la ventana se promedian a lo largo del recorrido. Más muestras, estela más suave y más cara de pintar. No alarga la estela: eso lo decide cuánto se ha movido la ventana.")
                 SettingsControls.Slider_ {
-                    value: Config.motionBlurSamples; from: 2; to: 24
+                    value: Config.motionBlurSamples; from: 2; to: 64
                     onMoved: function (v) { Config.motionBlurSamples = Math.round(v); Config.applyEffects(); }
                 }
             }

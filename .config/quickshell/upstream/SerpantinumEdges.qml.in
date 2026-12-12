@@ -1,8 +1,38 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 ShellRoot {
+    id: root
+    property bool terminalDesktopActive: false
+
+    Timer {
+        id: focusRefresh
+        interval: 70
+        running: true
+        onTriggered: focusProbe.running = true
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (["activewindow", "activewindowv2", "fullscreen"].includes(event.name))
+                focusRefresh.restart()
+        }
+    }
+    Process {
+        id: focusProbe
+        command: ["hyprctl", "-j", "activewindow"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const win = JSON.parse(text)
+                    root.terminalDesktopActive = win.class === "io.genesis.termos" && win.fullscreen === 2
+                } catch (_) {}
+            }
+        }
+    }
+
     FileView {
         path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/43pr/effective-palette.json"
         watchChanges: true
@@ -23,7 +53,8 @@ ShellRoot {
         }
     }
     Loader {
-        active: Config.rawSettings.general?.quickactions !== false
+        active: !root.terminalDesktopActive
+            && Config.rawSettings.general?.quickactions !== false
         sourceComponent: Floating {}
     }
 }

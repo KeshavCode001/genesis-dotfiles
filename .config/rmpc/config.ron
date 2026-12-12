@@ -22,16 +22,16 @@
                 direction: Horizontal,
                 panes: [
                     // Resize with: python3 ~/.config/rmpc/resize-panes.py 30 35 35
-                    (size: "30%", borders: "ALL", border_symbols: Rounded, pane: Pane(Lyrics)),
+                    (size: "30%", borders: "ALL", border_symbols: Plain, pane: Pane(Lyrics)),
                     (size: "2", pane: Pane(Empty())),
-                    (size: "35%", borders: "ALL", border_symbols: Rounded, pane: Pane(Queue)),
+                    (size: "35%", borders: "ALL", border_symbols: Plain, pane: Pane(Queue)),
                     (size: "2", pane: Pane(Empty())),
                     (size: "35%", pane: Split(
                         direction: Vertical,
                         panes: [
-                            (size: "0.55r", borders: "ALL", border_symbols: Rounded, pane: Pane(AlbumArt)),
+                            (size: "0.55r", borders: "ALL", border_symbols: Plain, pane: Pane(AlbumArt)),
                             (size: "1", pane: Pane(Empty())),
-                            (size: "100%", borders: "ALL", border_symbols: Rounded, pane: Pane(Cava)),
+                            (size: "100%", borders: "ALL", border_symbols: Plain, pane: Pane(Cava)),
                         ],
                     )),
                 ],
@@ -40,61 +40,61 @@
         (
             name: "Directories",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Directories), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Directories), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
         (
             name: "Artists",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Artists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Artists), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
         (
             name: "Album Artists",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(AlbumArtists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(AlbumArtists), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
         (
             name: "Albums",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Albums), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Albums), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
         (
             name: "Playlists",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Playlists), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Playlists), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
         (
             name: "Search",
             borders: "ALL",
-            border_symbols: Rounded,
+            border_symbols: Plain,
             pane: Split(
                 size: "100%",
                 direction: Vertical,
-                panes: [(pane: Pane(Search), size: "100%", borders: "ALL", border_symbols: Rounded)],
+                panes: [(pane: Pane(Search), size: "100%", borders: "ALL", border_symbols: Plain)],
             )
         ),
     ],

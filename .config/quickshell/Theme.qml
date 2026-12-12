@@ -17,11 +17,41 @@ QtObject {
         hubSaveTimer.restart()
     }
 
+    property bool terminalDesktopActive: false
+    property bool terminalKeymapNeedsSync: true
+    property Timer terminalFocusRefresh: Timer {
+        interval: 70
+        running: true
+        onTriggered: root.terminalFocusProbe.running = true
+    }
+    property Process terminalFocusProbe: Process {
+        command: ["hyprctl", "-j", "activewindow"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const win = JSON.parse(text)
+                    const active = win.class === "io.genesis.termos" && win.fullscreen === 2
+                    const changed = root.terminalDesktopActive !== active
+                    root.terminalDesktopActive = active
+                    if (changed || root.terminalKeymapNeedsSync) {
+                        root.terminalKeymapNeedsSync = false
+                        root.updateTerminalKeymap()
+                    }
+                } catch (_) {}
+            }
+        }
+    }
+
+    function updateTerminalKeymap() {
+        const mode = terminalDesktopActive ? "genesis-terminal" : "reset"
+        Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.submap("' + mode + '")'])
+    }
+
     property string themeType: "minimal"
     property var themeTypes: ({})
     property var themeOverrides: ({})
     readonly property var themeVariant: themeTypes[themeType]
-        ? Object.assign({}, themeTypes[themeType], themeOverrides[themeType] ?? {}) : null
+        ? Object.assign({}, themeTypes[themeType], themeOverrides[themeType] ?? {}, themeType === "terminal" ? {radius: 0} : {}) : null
     readonly property real windowOpacity: themeOverrides[themeType]?.opacity ?? themeVariant?.opacity ?? 1
 
     function setWindowOpacity(value) {
@@ -44,6 +74,13 @@ QtObject {
         }
     }
 
+    function setTerminalAnimations(values) {
+        if (themeType !== "terminal") return
+        changePreset(values, false)
+        windowStyleDirty = true
+        saveHub()
+    }
+
     function resetPreset() {
         if (!themeVariant) return
         const next = Object.assign({}, themeOverrides)
@@ -62,8 +99,13 @@ QtObject {
     }
 
     function selectThemeType(value) {
-        if (value === themeType || (value !== "minimal" && !themeTypes[value])) return
-        enteringSekai = value === "sekai"
+        if (value === themeType) {
+            if (value === "terminal") openTerminalDesktop()
+            return
+        }
+        if (value !== "minimal" && !themeTypes[value]) return
+        pendingTerminalDesktop = value === "terminal"
+        barThemeEntry = value === "sekai" ? "enter-sekai" : value === "terminal" ? "enter-terminal" : "enter-minimal"
         themeType = value
         barThemeDirty = true
         hubSaveTimer.stop()
@@ -93,7 +135,7 @@ QtObject {
     readonly property int textSizeSmall: 10
 
     property real bgAlpha: 0.7
-    readonly property real panelOpacity: bgAlpha
+    readonly property real panelOpacity: ["terminal", "minimal"].includes(themeType) ? windowOpacity : bgAlpha
 
     // ---- Global border opacity (Hyprland window borders + Theme.accent) ----
     property real borderOpacity: 1.0
@@ -136,8 +178,10 @@ QtObject {
 
     property color accent2: palette.accent2 || '#ffffff'
     property color border: palette.border || '#151515'
-    property color bgPanel: palette.bgPanel || '#050505'
-    property color bgCard: palette.bgCard || '#0d0d0d'
+    property color bgPanel: themeType === "terminal"
+        ? alpha(palette.bgPanel || '#050505', windowOpacity) : (palette.bgPanel || '#050505')
+    property color bgCard: themeType === "terminal"
+        ? alpha(palette.bgCard || '#0d0d0d', windowOpacity) : (palette.bgCard || '#0d0d0d')
     property color borderAccent: palette.borderAccent || '#2a2a2a'
     property color textFaint: palette.textFaint || '#4a4a4a'
     property color ok: palette.ok || '#00ff9c'
@@ -155,6 +199,7 @@ QtObject {
 
     function setHub(key, value) {
         if (hubKeys.indexOf(key) < 0) return
+        if (key === "radius") windowStyleDirty = true
         root[key] = value
         hubSaveTimer.restart()
     }
@@ -164,6 +209,7 @@ QtObject {
         settingsScale = 1.0
         bgAlpha = 0.7
         radius = 10
+        windowStyleDirty = true
         borderOpacity = 1.0
         hyprBorderStyle = "full"
         hideSettingsIcons = false
@@ -212,22 +258,50 @@ QtObject {
         onTriggered: root.saveHub()
     }
 
+    property Timer automaticAppearance: Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        onTriggered: Quickshell.execDetached(["python3",
+            Quickshell.env("HOME") + "/.config/43pr/bin/theme.py", "update-auto-mode"])
+    }
+
+    function refreshQutebrowser() {
+        Quickshell.execDetached(["sh", "-c",
+            "hyprctl -j clients | jq -e 'any(.[]; .class | ascii_downcase | contains(\"qutebrowser\"))' >/dev/null "
+            + "&& exec qutebrowser :config-source"])
+    }
+
+    function openTerminalDesktop() {
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/terminal-desktop.sh"])
+    }
+
+    property bool pendingTerminalDesktop: false
     property bool barThemeDirty: false
-    property bool enteringSekai: false
+    property string barThemeEntry: ""
     property bool windowStyleDirty: false
+    property string browserTheme: ""
 
     property FileView hubFile: FileView {
         path: Quickshell.env("HOME") + "/.config/quickshell/state/hub.json"
         printErrors: false
         onSaved: {
+            if (root.pendingTerminalDesktop) {
+                root.pendingTerminalDesktop = false
+                root.openTerminalDesktop()
+            }
             if (root.windowStyleDirty) {
                 root.windowStyleDirty = false
                 Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/waybar/configure.py", "window-style"])
             }
             if (!root.barThemeDirty) return
             root.barThemeDirty = false
-            const mode = root.enteringSekai ? "enter-sekai" : "refresh"
-            root.enteringSekai = false
+            if (root.browserTheme !== root.themeType) {
+                root.browserTheme = root.themeType
+                root.refreshQutebrowser()
+            }
+            const mode = root.barThemeEntry || "refresh"
+            root.barThemeEntry = ""
             Quickshell.execDetached(["sh", "-c", 'python3 "$HOME/.config/waybar/configure.py" "$1"; exec python3 "$HOME/.config/43pr/bin/theme.py" apply', "waybar-theme", mode])
         }
         // live reload: a restored profile (or any external edit) updates the hub at once
@@ -238,7 +312,7 @@ QtObject {
                 const s = JSON.parse(text())
                 root.trailEnabled = s.trailEnabled !== false
                 root.themeOverrides = s.themeOverrides ?? ({})
-                root.themeType = s.themeType === "sekai" ? "sekai" : "minimal"
+                root.themeType = ["sekai", "terminal"].includes(s.themeType) ? s.themeType : "minimal"
                 const clamp01 = v => Math.max(0, Math.min(1, v))
                 if (typeof s.tiltStrength === "number") root.tiltStrength = Math.max(0, Math.min(15, s.tiltStrength))
                 if (Number.isFinite(s.shellAnimationFps)) root.shellAnimationFps = Math.round(Math.max(30, Math.min(144, s.shellAnimationFps)))
@@ -294,6 +368,7 @@ QtObject {
             root.setHub("bgImageEnabled", on)
         }
         function themeTypeName(): string { return root.themeType }
+        function terminalSessionActive(): bool { return root.terminalDesktopActive }
         function setThemeType(value: string): void { root.selectThemeType(value) }
         function pickWindowOpacity(percent: int, syncHub: int): void {
             const value = percent / 100
@@ -347,7 +422,7 @@ QtObject {
         if (themeType === "sekai") {
             const primary = "\"" + _hypr(accentSolid, borderOpacity) + "\""
             const secondary = "\"" + _hypr(accent2, borderOpacity) + "\""
-            const muted = "\"" + _hypr(accentSolid, borderOpacity * 0.55) + "\""
+            const muted = "\"" + _hypr(accentSolid, borderOpacity * 0.85) + "\""
             return "hl.config({ general = { col = { active_border = { colors = { "
                 + primary + ", " + secondary + " }, angle = 45 }, inactive_border = "
                 + muted + " } }, decoration = { shadow = { color = " + secondary
@@ -373,6 +448,10 @@ QtObject {
     property Connections hyprEvents: Connections {
         target: Hyprland
         function onRawEvent(event) {
+            if (["activewindow", "activewindowv2", "fullscreen", "configreloaded"].includes(event.name))
+                root.terminalFocusRefresh.restart()
+            if (event.name === "configreloaded")
+                root.terminalKeymapNeedsSync = true
             if (event.name === "configreloaded" && Date.now() - root.lastApplyMs > 500)
                 root.borderTimer.restart()
         }

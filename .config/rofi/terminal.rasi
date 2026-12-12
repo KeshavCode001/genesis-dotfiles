@@ -1,0 +1,64 @@
+@theme "/dev/null"
+@import "colors.rasi"
+
+configuration {
+    show-icons: true;
+    drun-display-format: "{name}";
+    font: "Monocraft 12";
+}
+
+* {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    location: center;
+    anchor: center;
+    width: 580px;
+    background-color: @bg;
+    border: 1px solid;
+    border-color: @accent-soft;
+    border-radius: 0px;
+}
+
+mainbox {
+    children: [inputbar, listview, message];
+    spacing: 10px;
+    padding: 12px;
+}
+
+inputbar {
+    children: [prompt, entry];
+    background-color: @bg-hover;
+    border: 0px 0px 1px;
+    border-color: @accent-soft;
+    padding: 10px 12px;
+    spacing: 14px;
+}
+
+prompt { text-color: @accent; }
+entry { placeholder: "Search"; placeholder-color: @fg-muted; }
+listview {
+    lines: 7;
+    fixed-height: false;
+    spacing: 2px;
+    scrollbar: false;
+}
+element {
+    children: [element-icon, element-text];
+    spacing: 10px;
+    padding: 7px 12px;
+    border: 0px 0px 0px 2px;
+    border-color: transparent;
+}
+element-icon { size: 19px; }
+element normal.normal, element alternate.normal { background-color: transparent; }
+element normal.active { text-color: @accent; }
+element selected.normal, element selected.active {
+    background-color: @accent-soft;
+    border-color: @accent;
+    text-color: @fg;
+}
+element-text { text-color: inherit; background-color: transparent; }
+textbox { padding: 4px 8px; }

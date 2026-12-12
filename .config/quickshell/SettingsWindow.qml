@@ -8,6 +8,7 @@ import "SettingsPages"
 Scope {
     id: root
     property var widgetState: null
+    property var dockState: null
 
     // ---- resize limits (tweak these) -------------------------------------
     property real minCardWidth: 700
@@ -17,9 +18,9 @@ Scope {
     property real resizeGripSize: 40     // hit area of each corner grip (px)
 
     // ---- sidebar collapse (tweak these) ----------------------------------
-    property real sidebarExpandedWidth: 130   // current expanded width (drag the divider to change)
-    property real sidebarDefaultWidth: 80    // double-click the divider to reset to this
-    property real sidebarMinWidth: 30
+    property real sidebarExpandedWidth: 215   // current expanded width (drag the divider to change)
+    property real sidebarDefaultWidth: 215    // double-click the divider to reset to this
+    property real sidebarMinWidth: 190
     property real sidebarMaxWidth: 420
     property real sidebarHandleHitWidth: 9    // invisible grab area around the 1px divider line
     property bool sidebarResizing: false
@@ -66,21 +67,43 @@ Scope {
     property int selectedIndex: 0
 
     property var navItems: [
+        { name: "Appearance", icon: "󰏘", page: "AppearancePage", keywords: "motion borders effects interface accessibility opacity" },
+        { name: "Wallpaper", icon: "󰸉", page: "DesktopOptionsPage" },
+        { name: "Themes & Templates", icon: "󰉼", page: "ThemesPage", keywords: "palette colors matugen export" },
+        { name: "Desktop Widgets", icon: "󰕮", page: "WidgetsPage" },
+        { name: "Lock Screen", icon: "󰌾", page: "DesktopOptionsPage" },
+        { name: "Dock", icon: "󰆍", page: "DockPage" },
+        { name: "Display", icon: "󰍹", page: "DisplayPage", keywords: "monitor brightness scale resolution" },
+        { name: "Panels & Bar", icon: "\ue690", page: "BarPage" },
+        { name: "Launcher", icon: "\uf002", page: "RofiPage", keywords: "rofi applications search" },
+        { name: "Control Center", icon: "󰒓", page: "DesktopOptionsPage" },
+        { name: "Notifications", icon: "󰂚", page: "DesktopOptionsPage" },
+        { name: "OSD", icon: "󰕾", page: "DesktopOptionsPage", keywords: "volume brightness indicator" },
+        { name: "Screenshot", icon: "󰄀", page: "DesktopOptionsPage" },
+        { name: "Shell", icon: "󰆍", page: "DesktopOptionsPage", keywords: "TermOS Terminal" },
+        { name: "Keybinds", icon: "\ue612", page: "KeybindsPage" },
+        { name: "Privacy & Security", icon: "󰒃", page: "DesktopOptionsPage" },
         { name: "System", icon: "󰒓", page: "SystemPage" },
+        { name: "Services", icon: "󰒋", page: "DesktopOptionsPage" },
+        { name: "Location", icon: "󰍎", page: "DesktopOptionsPage" },
+        { name: "Calendar", icon: "󰃭", page: "DesktopOptionsPage" },
+        { name: "Power", icon: "󰐥", page: "DesktopOptionsPage" },
+        { name: "Hooks", icon: "󰌷", page: "DesktopOptionsPage", keywords: "matugen theme reload" },
         { name: "Audio", icon: "󰕾", page: "AudioPage" },
-        { name: "Display", icon: "󰍹", page: "DisplayPage" },
-        { name: "Keybinds", icon: "\ue612",  page: "KeybindsPage" },
-        { name: "Themes", icon: "󰉼",  page: "ThemesPage" },
-        { name: "Appearance", icon: "󰏘", page: "AppearancePage" },
-        { name: "Bar", icon: "\ue690",  page: "BarPage" },
-        { name: "Rofi", icon: "\uf002", page: "RofiPage" },
-        { name: "Widgets", icon: "󰕮", page: "WidgetsPage" },
-        { name: "Input", icon: "\udb83\udfb0", page: "InputPage" },
+        { name: "Input", icon: "󰌌", page: "InputPage" },
         { name: "Network", icon: "󰖩", page: "NetworkPage" },
         { name: "Bluetooth", icon: "\uf293", page: "BluetoothPage" },
         { name: "Storage", icon: "\uf0a0", page: "StoragePage" },
-        { name: "Updates", icon: "󰚰",  page: "UpdatesPage" },
+        { name: "Updates", icon: "󰚰", page: "UpdatesPage" }
     ]
+
+    function openPage(page) {
+        const index = navItems.findIndex(item => item.page === page || item.name === page)
+        if (index < 0) return
+        searchQuery = ""
+        selectedIndex = index
+        show()
+    }
 
     // ---- search -----------------------------------------------------------
     property string searchQuery: ""
@@ -90,7 +113,7 @@ Scope {
         var q = searchQuery.trim().toLowerCase()
         var out = []
         for (var i = 0; i < navItems.length; i++) {
-            if (q === "" || navItems[i].name.toLowerCase().indexOf(q) >= 0)
+            if (q === "" || (navItems[i].name + " " + (navItems[i].keywords ?? "")).toLowerCase().includes(q))
                 out.push({ name: navItems[i].name, icon: navItems[i].icon,
                            page: navItems[i].page, origIndex: i })
         }
@@ -137,9 +160,9 @@ Scope {
     property bool dragging: false
     property bool resizing: false
 
-    property real cardHeightCenter: Math.min(680, root.winH - cardMargin * 2)
+    property real cardHeightCenter: Math.min(840, root.winH - cardMargin * 2)
     property real cardHeightSnapped: cardHeightCenter * 0.6
-    property real cardWidthCenter: Math.min(980, root.winW - cardMargin * 2)
+    property real cardWidthCenter: Math.min(1240, root.winW - cardMargin * 2)
     property real cardWidthSnapped: cardWidthCenter * 0.85
     property real cardHeightSideSnapped: cardHeightCenter * 1.4
 
@@ -361,11 +384,13 @@ Scope {
         function hide(): void { root.hide() }
         function toggleSidebar(): void { root.toggleSidebar() }
         function resetSidebarWidth(): void { root.resetSidebarWidth() }
-        function system(): void { root.selectedIndex = 0, root.show() }
-        function sound(): void { root.selectedIndex = 1, root.show() }
-        function appearance(): void { root.selectedIndex = 5, root.show() }
-        function bar(): void { root.selectedIndex = 6, root.show() }
-        function sidepanel(): void { bar() }
+        function system(): void { root.openPage("SystemPage") }
+        function sound(): void { root.openPage("AudioPage") }
+        function appearance(): void { root.openPage("AppearancePage") }
+        function bar(): void { root.openPage("BarPage") }
+        function sidepanel(): void { root.openPage("Control Center") }
+        function dock(): void { root.openPage("DockPage") }
+        function section(name: string): void { root.openPage(name) }
         function rofi(): void {
             root.searchQuery = "";
             root.selectedIndex = root.navItems.findIndex(item => item.page === "RofiPage");
@@ -720,9 +745,29 @@ Scope {
                         }
                     }
 
+                    Text {
+                        x: 20
+                        y: 17
+                        text: "Settings"
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 16
+                    }
+                    Text {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 20
+                        y: 13
+                        text: "×"
+                        color: Theme.text
+                        font.pixelSize: 24
+                        Accessible.name: "Close settings"
+                        MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: root.hide() }
+                    }
+
                     Row {
                         anchors.fill: parent
-                        anchors.margins: 16
+                        anchors.margins: 20
+                        anchors.topMargin: 42
                         spacing: 15
 
                         // ---- sidebar (collapsible) ----
@@ -907,7 +952,7 @@ Scope {
 
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: "Search…"
+                                                text: "Search settings…"
                                                 font: parent.font
                                                 color: Theme.textDim
                                                 visible: parent.text === "" && !parent.activeFocus
@@ -968,8 +1013,8 @@ Scope {
                                             height: 38
                                             radius: Theme.panelRadius
                                             color: isSelected
-                                                ? Theme.alpha(Theme.accent, 0.12)
-                                                : "transparent"
+                                                ? Theme.accent
+                                                : navHover.containsMouse ? Theme.alpha(Theme.accent, 0.12) : "transparent"
                                             border.width: isSelected && Theme.themeType !== "sekai" ? 1 : 0
                                             border.color: Theme.accent
 
@@ -995,7 +1040,7 @@ Scope {
                                                 text: modelData.icon
                                                 font.family: Theme.iconFont
                                                 font.pixelSize: 14
-                                                color: isSelected ? Theme.text : Theme.textDim
+                                                color: isSelected ? Theme.bg : Theme.textDim
                                             }
 
                                             // Label – only visible when expanded
@@ -1007,13 +1052,17 @@ Scope {
                                                 height: 20
                                                 verticalAlignment: Text.AlignVCenter
                                                 text: modelData.name
+                                                width: Math.max(0, parent.width - x - 8)
+                                                elide: Text.ElideRight
                                                 font.family: Theme.fontFamily
                                                 font.pixelSize: 13
-                                                color: isSelected ? Theme.text : Theme.textDim
+                                                color: isSelected ? Theme.bg : Theme.textDim
                                             }
 
                                             MouseArea {
+                                                id: navHover
                                                 anchors.fill: parent
+                                                hoverEnabled: true
                                                 onClicked: root.selectedIndex = modelData.origIndex
                                             }
                                         }
@@ -1089,6 +1138,8 @@ Scope {
 
                                 // quick fade for every freshly loaded page
                                 onLoaded: {
+                                    if (root.navItems[root.selectedIndex].page === "DockPage")
+                                        item.dockState = root.dockState;
                                     if (root.navItems[root.selectedIndex].page === "WidgetsPage")
                                         item.widgetState = root.widgetState;
                                     fadeIn.restart();
@@ -1112,10 +1163,18 @@ Scope {
                                     }
                                 }
                             }
+                            Binding {
+                                when: pageLoader.status === Loader.Ready
+                                    && root.navItems[root.selectedIndex].page === "DesktopOptionsPage"
+                                target: pageLoader.item
+                                property: "section"
+                                value: root.navItems[root.selectedIndex].name
+                            }
                             Connections {
                                 target: pageLoader.item
                                 ignoreUnknownSignals: true   // other pages don't have these signals
                                 function onCloseRequested() { root.hide() }
+                                function onTemplatesRequested() { root.openPage("ThemesPage") }
                                 function onSearchFocusReleased() { backdrop.forceActiveFocus() }
                             }
                         }

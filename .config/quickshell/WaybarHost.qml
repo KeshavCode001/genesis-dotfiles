@@ -8,6 +8,7 @@ Scope {
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
     property bool islandMode: false
     property string desktopBar: "waybar"
+    readonly property bool terminalBar: Theme.themeType === "terminal"
     property bool desktopBarLoaded: false
     property bool hidden: false
     property bool loaded: false
@@ -43,7 +44,7 @@ Scope {
     LazyLoader {
         id: nativeBar
         active: root.loaded && root.desktopBarLoaded && root.desktopBar === "43pr"
-                && !root.islandMode && !root.hidden && !barProcess.running
+                && !root.terminalBar && !root.islandMode && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
         Scope {
             Bar { edge: "top" }
             Bar { edge: "right" }
@@ -54,15 +55,15 @@ Scope {
 
     Process {
         id: barProcess
-        running: root.loaded && root.desktopBarLoaded && root.desktopBar === "waybar"
-                 && !root.islandMode && !root.hidden
+        running: root.loaded && root.desktopBarLoaded && (root.terminalBar || (root.desktopBar === "waybar" && !root.islandMode))
+                 && !root.hidden && !Theme.terminalDesktopActive
         command: ["python3", root.configHome + "/waybar/configure.py", "run"]
         stderr: SplitParser { onRead: line => console.warn(line) }
     }
 
     LazyLoader {
         id: pocketLoader
-        active: root.loaded && root.islandMode && !root.hidden && !barProcess.running
+        active: root.loaded && root.islandMode && !root.terminalBar && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
         Pocket.PocketIsland { notificationSource: root.notificationSource }
     }
 

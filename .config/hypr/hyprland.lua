@@ -35,7 +35,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("~/.config/hypr/scripts/wallpaper-restore.sh")
 	hl.exec_cmd("~/.config/hypr/scripts/live-wallpaper-pause.sh")
 	hl.exec_cmd(
-		"systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE"
+		"systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE && systemctl --user start 43pr-pokemon.path 43pr-pokemon.timer"
 	)
 	hl.exec_cmd("sleep 1 && QSG_RENDER_LOOP=basic QS_ICON_THEME=Papirus qs -n")
 	hl.exec_cmd("bash ~/.config/quickshell/upstream/launch.sh start")
@@ -122,10 +122,19 @@ require("hyprland-gui")
 -- Let applications follow the same XDG choice as Super+B.
 hl.env("BROWSER", "python3 " .. os.getenv("HOME") .. "/.config/hypr/scripts/default-browser.py")
 
-hl.config({ decoration = { motion_blur = { enabled = true, samples = 16 } } })
+hl.config({ decoration = { motion_blur = { enabled = true, samples = 32 } } })
 
 do
 	local cache = os.getenv("XDG_CACHE_HOME") or (os.getenv("HOME") .. "/.cache")
+    local opacityFile = io.open(cache .. "/43pr/waybar/window-opacity", "r")
+    if opacityFile then
+        local opacity = tonumber(opacityFile:read("*l"))
+        opacityFile:close()
+        if opacity and opacity >= 0.2 and opacity <= 1 then
+            hl.config({ decoration = { active_opacity = opacity, inactive_opacity = opacity } })
+        end
+    end
+
 	local themeType = loadfile(cache .. "/43pr/waybar/theme-type.lua")
 	if themeType then
 		themeType()

@@ -13,6 +13,14 @@ apply_wallpaper() {
     exec bash "$picker/commands.sh" "$1" "$transition" "$duration" select "${2:-original}" "${3:-0}" "${4:-0}" "${5:-0}" "${6:-5}" "${7:-match}" "${8:-standard}"
 }
 
+terminal_wallpaper="$config/hypr/scripts/terminal-wallpaper.sh"
+if bash "$terminal_wallpaper" check; then
+    case "${1:-}" in
+        ""|--rofi) exec bash "$terminal_wallpaper" pick ;;
+        --apply|--asura|--desktop-zoom|--zoom) exit 0 ;;
+    esac
+fi
+
 case "${1:-}" in
     --apply) apply_wallpaper "$2" ;;
     --asura) apply_wallpaper "$2" "${3:-original}" "${4:-0}" "${5:-0}" "${6:-0}" "${7:-5}" "${8:-match}" "${9:-standard}" ;;

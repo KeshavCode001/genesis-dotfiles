@@ -151,7 +151,7 @@ ScrollView {
         default property alias contentData: cardColumn.data
         width: parent.width
         height: cardColumn.implicitHeight + 20
-        radius: Theme.radius
+        radius: Theme.panelRadius
         color: "#00000000"; border.width: 1; border.color: Theme.border
 
         Column {
@@ -168,11 +168,20 @@ ScrollView {
         property bool current: false
         property bool buttonEnabled: true
         signal clicked()
-        height: 26; radius: Theme.radius
+        activeFocusOnTab: buttonEnabled
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Keys.onPressed: event => {
+            if (buttonEnabled && [Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                clicked()
+                event.accepted = true
+            }
+        }
+        height: 26; radius: Theme.panelRadius
         opacity: buttonEnabled ? 1.0 : 0.35
         color: current ? Theme.alpha(Theme.accent, 0.10) : (sbMouse.containsMouse ? Theme.alpha(Theme.accent, 0.08) : "#00000000")
         border.width: 1
-        border.color: current || sbMouse.containsMouse ? Theme.accent : Theme.border
+        border.color: current || sb.activeFocus || sbMouse.containsMouse ? Theme.accent : Theme.border
 
         Text {
             anchors.centerIn: parent
@@ -228,10 +237,30 @@ ScrollView {
         property real displayScale: 1
         property int decimals: 0
         property bool dragging: false
+        property real dragValue: value
+        readonly property real shownValue: dragging ? dragValue : value
         signal moved(real v)
         signal committed(real v)
 
-        readonly property real ratio: to > from ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
+        activeFocusOnTab: enabled
+        Accessible.role: Accessible.Slider
+        Accessible.name: label
+        Keys.onPressed: event => {
+            let next = value
+            switch (event.key) {
+            case Qt.Key_Left: case Qt.Key_Down: next -= step; break
+            case Qt.Key_Right: case Qt.Key_Up: next += step; break
+            case Qt.Key_Home: next = from; break
+            case Qt.Key_End: next = to; break
+            default: return
+            }
+            next = +Math.max(from, Math.min(to, next)).toFixed(4)
+            moved(next)
+            committed(next)
+            event.accepted = true
+        }
+
+        readonly property real ratio: to > from ? Math.max(0, Math.min(1, (shownValue - from) / (to - from))) : 0
 
         width: parent.cellWidth ?? parent.width
         height: 34
@@ -249,7 +278,7 @@ ScrollView {
         Text {
             id: valueText
             anchors.right: parent.right; y: 0
-            text: (sl.value * sl.displayScale).toFixed(sl.decimals) + sl.unit
+            text: (sl.shownValue * sl.displayScale).toFixed(sl.decimals) + sl.unit
             color: Theme.accent2
             font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
         }
@@ -257,8 +286,8 @@ ScrollView {
         Rectangle {
             id: track
             anchors.left: parent.left; anchors.right: parent.right
-            y: 24; height: 4; radius: 2
-            color: Theme.border
+            y: 24; height: 4; radius: Math.min(2, Theme.panelRadius)
+            color: sl.activeFocus ? Theme.accent2 : Theme.border
 
             Rectangle {
                 width: knob.x + knob.width / 2
@@ -267,7 +296,7 @@ ScrollView {
             }
             Rectangle {
                 id: knob
-                width: 12; height: 12; radius: 6
+                width: 12; height: 12; radius: Math.min(6, Theme.panelRadius)
                 anchors.verticalCenter: parent.verticalCenter
                 x: sl.ratio * (track.width - width)
                 color: Theme.accent
@@ -288,11 +317,12 @@ ScrollView {
                 const r = Math.max(0, Math.min(1, (mx - knob.width / 2) / usable))
                 const raw = sl.from + r * (sl.to - sl.from)
                 const v = sl.step > 0 ? +(Math.round(raw / sl.step) * sl.step).toFixed(4) : raw
-                if (v !== sl.value) sl.moved(v)
+                sl.dragValue = Math.max(sl.from, Math.min(sl.to, v))
+                if (sl.dragValue !== sl.value) sl.moved(sl.dragValue)
             }
-            onPressed: m => { sl.dragging = true; apply(m.x) }
+            onPressed: m => { sl.dragValue = sl.value; sl.dragging = true; apply(m.x) }
             onPositionChanged: m => { if (pressed) apply(m.x) }
-            onReleased: { if (sl.dragging) { sl.dragging = false; sl.committed(sl.value) } }
+            onReleased: { if (sl.dragging) { sl.dragging = false; sl.committed(sl.dragValue) } }
             onCanceled: sl.dragging = false
         }
     }
@@ -425,13 +455,15 @@ ScrollView {
                     onMoved: value => page.setValue("scale", value)
                 }
                 BarSlider {
-                    label: "PANEL OPACITY"; from: 10; to: 100; step: 1; unit: "%"
-                    value: page.draft.opacity ?? 70
-                    onMoved: value => page.setValue("opacity", value)
+                    label: ["terminal", "minimal"].includes(Theme.themeType) ? "WINDOW OPACITY" : "PANEL OPACITY"
+                    from: ["terminal", "minimal"].includes(Theme.themeType) ? 20 : 10; to: 100; step: 1; unit: "%"
+                    value: ["terminal", "minimal"].includes(Theme.themeType) ? Math.round(100 * Theme.windowOpacity) : (page.draft.opacity ?? 70)
+                    onMoved: value => { if (!["terminal", "minimal"].includes(Theme.themeType)) page.setValue("opacity", value) }
+                    onCommitted: value => { if (["terminal", "minimal"].includes(Theme.themeType)) Theme.setWindowOpacity(value / 100) }
                 }
                 BarSlider {
                     label: "EDGE MARGIN"; from: 0; to: 24; step: 1; unit: " px"
-                    enabled: !["strip", "islands"].includes(page.draft.style)
+                    enabled: Theme.themeType === "terminal" || !["strip", "islands"].includes(page.draft.style)
                     value: page.draft.margin ?? 6
                     onMoved: value => page.setValue("margin", value)
                 }
@@ -457,7 +489,7 @@ ScrollView {
                 }
                 BarSlider {
                     label: "CORNER RADIUS"; from: 0; to: 36; step: 1; unit: " px"
-                    enabled: page.draft.style !== "strip"
+                    enabled: Theme.themeType !== "terminal" && page.draft.style !== "strip"
                     value: page.draft.radius ?? 16
                     onMoved: value => page.setValue("radius", value)
                 }

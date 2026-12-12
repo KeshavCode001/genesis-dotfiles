@@ -1,7 +1,8 @@
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "auto",
+    "type": "kitty-direct",
+    "source": "~/.config/fastfetch/Logo.png",
     "height": 18,
     "padding": { "top": 1, "left": 0, "right": 3 }
   },

@@ -38,7 +38,7 @@ Item {
         anchors.fill: parent
         source: img
         visible: false
-        blurEnabled: Theme.bgImageBlur > 0.001
+        blurEnabled: Theme.themeType !== "terminal" && Theme.bgImageBlur > 0.001
         blurMax: 64
         blur: Theme.bgImageBlur
         autoPaddingEnabled: false

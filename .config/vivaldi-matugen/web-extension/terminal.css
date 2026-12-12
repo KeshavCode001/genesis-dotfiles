@@ -1,0 +1,14 @@
+@layer genesis-terminal {
+    *, *::before, *::after {
+        border-radius: 0 !important;
+    }
+
+    :where(button, input, select, textarea, code, kbd, samp, pre):not([class*="icon" i]) {
+        font-family: Monocraft, ui-monospace, monospace !important;
+    }
+
+    :where(button, input, select, textarea, a, [tabindex]):focus-visible {
+        outline: 2px solid currentColor !important;
+        outline-offset: 2px !important;
+    }
+}

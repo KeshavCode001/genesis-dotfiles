@@ -42,7 +42,7 @@ do
         else
             if kb_terminal      then terminal_key      = kb_terminal end
             if kb_launcher      then launcher_key      = kb_launcher end
-            if kb_sidepanel_key then sidepanel_key     = kb_sidepanel end
+            if kb_sidepanel     then sidepanel_key     = kb_sidepanel end
             if kb_files         then files_key         = kb_files end
             if kb_browser       then browser_key       = kb_browser end
             if kb_close         then close_key         = kb_close end
@@ -144,18 +144,36 @@ end
 
 local home = os.getenv("HOME")
 local menu = "python3 " .. home .. "/.config/rofi/settings.py --launch"
+local actions = hl.dsp.exec_cmd("python3 ~/.config/rofi/settings.py --actions")
 local workspaceScroll = hl.dsp.exec_cmd([=[python3 "$HOME/.config/waybar/workspace-scroll.py"]=])
 bind("CTRL + mouse_up", workspaceScroll, { non_consuming = true })
 bind("CTRL + mouse_down", workspaceScroll, { non_consuming = true })
 
 bind(mainMod .. " + " .. terminal_key,      hl.dsp.exec_cmd(terminal))
+bind(mainMod .. " + CTRL + Return", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/terminal-desktop.sh"))
+-- While TermOS owns focus, send workspace keys to its internal workspace manager.
+hl.define_submap("genesis-terminal", function()
+    local target = "class:^io[.]genesis[.]termos$"
+    for workspace = 1, 4 do
+        local key = tostring(workspace)
+        bind(mainMod .. " + " .. key, hl.dsp.send_shortcut({ mods = "ALT", key = key, window = target }))
+        bind(mainMod .. " + SHIFT + " .. key, hl.dsp.send_shortcut({ mods = "ALT SHIFT", key = key, window = target }))
+    end
+    bind(mainMod .. " + " .. launcher_key, hl.dsp.send_shortcut({ mods = "CTRL", key = "P", window = target }))
+    bind(mainMod .. " + " .. wallpapers_key, hl.dsp.send_shortcut({ mods = "ALT", key = "B", window = target }))
+    bind(mainMod .. " + CTRL + Return", hl.dsp.send_shortcut({ mods = "CTRL", key = "Q", window = target }))
+    bind(mainMod .. " + CTRL + Space", actions)
+    bind(mainMod .. " + CTRL + Escape", hl.dsp.submap("reset"))
+end)
+
 bind(mainMod .. " + " .. launcher_key,      hl.dsp.exec_cmd("pgrep -x rofi >/dev/null && pkill -x rofi || " .. menu))
-bind(mainMod .. " + " .. sidepanel_key,         hl.dsp.exec_cmd("qs ipc call sidepanel toggle"))
+bind(mainMod .. " + " .. sidepanel_key,         hl.dsp.exec_cmd("qs ipc call sidepanel keyboard"))
 bind(mainMod .. " + " .. files_key,         hl.dsp.exec_cmd(fileManager))
 bind(mainMod .. " + " .. browser_key,       hl.dsp.exec_cmd("python3 " .. home .. "/.config/hypr/scripts/default-browser.py"))
 bind(mainMod .. " + " .. close_key,         hl.dsp.window.close())
 bind(mainMod .. " + " .. lock_key,          hl.dsp.exec_cmd('qs -n -p "$HOME/.config/quickshell/nebulalock" || hyprlock'))
 bind(mainMod .. " + " .. power_key,         hl.dsp.exec_cmd("qs ipc call powermenu toggle"))
+bind(mainMod .. " + CTRL + Space", actions)
 bind(mainMod .. " + " .. settings_key,      hl.dsp.exec_cmd("qs ipc call settings toggle"))
 bind(mainMod .. " + " .. cheat_sheet_key,   hl.dsp.exec_cmd("qs ipc call cheatsheet toggle"))
 bind(mainMod .. " + " .. wallpapers_key,    hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper-picker.sh"))
@@ -170,7 +188,7 @@ bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 bind(mainMod .. " + " .. bar_key, hl.dsp.exec_cmd("qs ipc call bar toggle"))
 bind(mainMod .. " + " .. panel_mode_key, hl.dsp.exec_cmd("qs ipc call bar swap"))
-bind(mainMod .. " + " .. clipboard_key, hl.dsp.exec_cmd("pgrep -x rofi >/dev/null && pkill -x rofi || cliphist list | rofi -dmenu -p '' | cliphist decode | wl-copy"))
+bind(mainMod .. " + " .. clipboard_key, hl.dsp.exec_cmd("pgrep -x rofi >/dev/null && pkill -x rofi || cliphist list | python3 ~/.config/rofi/settings.py --clipboard | cliphist decode | wl-copy"))
 
 bind(shot_key, hl.dsp.exec_cmd([==[sh -c '
 conf="$HOME/.config/quickshell/state/screenshot.conf"
@@ -310,8 +328,3 @@ bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
 
 bind(mainMod .. " + " .. mic_key, hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
 bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
-
--- DOLPHIN_BIND_START
-hl.unbind("SUPER + E")
-hl.bind("SUPER + E", hl.dsp.exec_cmd("dolphin"))
--- DOLPHIN_BIND_END

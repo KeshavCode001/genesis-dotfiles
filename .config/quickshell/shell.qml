@@ -9,7 +9,8 @@ ShellRoot {
     DesktopWidgets { id: desktopWidgets }
     Upstream.Bridge {}
     KeybindCheatSheet {}
-    SettingsWindow { widgetState: desktopWidgets }
+    GenesisDock { id: desktopDock }
+    SettingsWindow { widgetState: desktopWidgets; dockState: desktopDock }
     RecorderOSD {}
     PowerMenu {}
     WaybarHost {}

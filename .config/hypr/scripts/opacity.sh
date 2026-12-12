@@ -3,11 +3,21 @@
 if (( $# > 0 )); then
     choice=$1
 else
-    choice=$(printf '%s\n' 100% 90% 80% 70% 60% 50% 40% 30% 20% |
-        python3 "$HOME/.config/rofi/settings.py" --opacity) || exit 0
+    hub="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/state/hub.json"
+    current=$(jq -r '(.themeType // "minimal") as $type
+        | (.themeOverrides[$type].opacity // (if $type == "terminal" then 0.97 elif $type == "sekai" then 0.9 else 1 end))
+        | (. * 100 | round)' "$hub" 2>/dev/null) || current=100
+    choice=$(printf '%s\n' 100% 90% 80% 70% 60% 50% 40% 30% 20% "$current%" |
+        sort -nr -u | GENESIS_OPACITY_CURRENT="$current%" python3 "$HOME/.config/rofi/settings.py" --opacity) || exit 0
 fi
 
+if [[ "$choice" == *$'\t'* ]]; then
+    typed=${choice%%$'\t'*}
+    choice=${choice#*$'\t'}
+    if [[ "$typed" =~ ^([2-9]|10)$ ]]; then choice=$typed; fi
+fi
 percent=${choice%%%}
+if [[ "$choice" =~ ^([2-9]|10)$ ]]; then percent=$((choice * 10)); fi
 [[ $percent =~ ^([2-9][0-9]|100)$ ]] || exit 1
 opacity=$(awk -v percent="$percent" 'BEGIN { printf "%.2f", percent / 100 }')
 alpha=$(printf '%02X' "$(((percent * 255 + 50) / 100))")

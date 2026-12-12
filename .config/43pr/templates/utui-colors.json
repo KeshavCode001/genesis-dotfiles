@@ -1,0 +1,9 @@
+{
+  "background": "{{app_bg}}",
+  "foreground": "{{fg}}",
+  "primary": "{{accent}}",
+  "secondary": "{{term2}}",
+  "tertiary": "{{term5}}",
+  "error": "{{danger}}",
+  "outline": "{{border}}"
+}

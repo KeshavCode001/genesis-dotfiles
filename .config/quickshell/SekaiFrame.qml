@@ -4,11 +4,13 @@ import QtQuick.Shapes
 Shape {
     id: frame
     required property real cornerRadius
+    property real extraDepth: Math.max(Theme.panelStroke, Theme.presetShadow - Theme.panelStroke)
     readonly property real thin: Math.min(Theme.panelStroke, width / 4, height / 4)
     readonly property real thick: thin > 0
-        ? Math.min(Math.max(thin * 2, Theme.presetShadow), width / 4, height / 4)
+        ? Math.min(thin + extraDepth, width / 4, height / 4)
         : 0
-    visible: Theme.themeType === "sekai" && thin > 0
+    property bool drawFrame: true
+    visible: drawFrame && Theme.themeType === "sekai" && thin > 0
 
     function roundedRect(x, y, w, h, radius) {
         const r = Math.max(0, Math.min(radius, w / 2, h / 2));

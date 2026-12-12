@@ -28,7 +28,7 @@ Shape {
     readonly property real bottomInset: attached && bottomEdge ? 0 : heel
 
     ShapePath {
-        fillColor: "#11131d"
+        fillColor: frame.accent
         strokeWidth: -1
         fillRule: ShapePath.OddEvenFill
         PathSvg {
@@ -41,21 +41,4 @@ Shape {
         }
     }
 
-    ShapePath {
-        fillColor: Qt.tint("#11131d", Qt.alpha(frame.accent, 0.24))
-        strokeWidth: -1
-        fillRule: ShapePath.OddEvenFill
-        PathSvg {
-            path: {
-                const edge = frame.edge;
-                if (!edge) return "";
-                const right = Math.max(edge, frame.heel - edge);
-                const low = frame.attached && frame.bottomEdge ? 0 : right;
-                return frame.outline(0, 0, frame.width - right, frame.height - low, frame.radius)
-                    + frame.outline(edge, frame.topInset, frame.width - right - 2 * edge,
-                        frame.height - low - frame.topInset - (frame.attached && frame.bottomEdge ? 0 : edge),
-                        frame.radius - edge);
-            }
-        }
-    }
 }

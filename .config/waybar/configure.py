@@ -185,11 +185,10 @@ def sync_window_style(variant, opacity, choice):
     compositor = ""
     if variant:
         stroke = round(variant["stroke"])
-        offset = round(variant.get("shadow", 5)) if stroke else 0
+        offset = round(variant.get("shadow", 5)) if stroke and choice == "sekai" else 0
         compositor = (
             f'hl.config({{ general = {{ border_size = {stroke} }}, '
             f'decoration = {{ rounding = {round(variant["radius"])}, '
-            f'border_part_of_window = {"false" if choice == "sekai" else "true"}, '
             f'border_part_of_window = {"false" if choice == "sekai" else "true"}, '
             f'shadow = {{ enabled = {"true" if offset else "false"}, '
             f'offset = {{ {offset}, {offset} }}, range = 1, sharp = true }} }} }})\n'
@@ -209,6 +208,8 @@ def sync_window_style(variant, opacity, choice):
         )
         if animation == "true":
             compositor += terminal_motion_rules(controls)
+    if choice == "sekai":
+        compositor += 'hl.animation({ leaf = "border", enabled = false, speed = 1, bezier = "default" })\n'
     path = RUNTIME / "theme-type.lua"
     if path.exists() and path.read_text() == compositor:
         return
@@ -297,18 +298,18 @@ def sync_rofi(settings, choice, variant):
     appearance = ""
     if choice == "sekai":
         alpha = round(255 * max(.87, min(1, variant.get("opacity", .9))))
-        secondary = "#10131c"
+        secondary = accent
     if variant:
         stroke = round(variant["stroke"])
         shadow = round(variant.get("shadow", 5))
         appearance = f"""
-* {{ genesis-frame: "{stroke}:{shadow}:{accent[1:]}:{secondary[1:]}"; genesis-seam: {stroke + (shadow if settings["position"] == "top" else 0) if stroke and settings["style"] == "strip" else 0}; }}
+* {{ genesis-frame: "{stroke}:{shadow}:{accent[1:]}:{secondary[1:]}"; genesis-seam: {stroke + (min(1, shadow) if settings["position"] == "top" else 0) if stroke and settings["style"] == "strip" else 0}; }}
 window {{ border: {stroke}px solid; border-color: @border-color; }}
 inputbar, element, button {{ border-radius: {radius}px; }}
 """
         if choice == "sekai" and shadow:
             appearance += f"""
-window {{ border: 0px {shadow}px {shadow}px 0px solid; border-color: #10131c; }}
+window {{ border: 0px {shadow}px {shadow}px 0px solid; border-color: @border-color; }}
 mainbox {{ border: {stroke}px solid; border-color: @border-color; }}
 """
     appearance += f"""
@@ -337,7 +338,7 @@ def strip_frame(settings, height, stroke, shadow):
     position = settings["position"]
     bottom = position == "bottom"
     vertical = position in ("left", "right")
-    primary, secondary, fill = bar_colors(settings)
+    primary, _, fill = bar_colors(settings)
     panel_paint = f'fill="{fill}" fill-opacity="{settings["opacity"] / 100:.2f}"'
 
     def path(x, y, w, h):
@@ -354,12 +355,8 @@ def strip_frame(settings, height, stroke, shadow):
         top, lower = (thick, stroke) if bottom else (stroke, thick)
         # Punch out the interior so the accent layers do not affect panel opacity.
         interior = path(stroke, top, width - stroke - thick, height - top - lower)
-        accent = path(0, 0, width - shadow, height - shadow)
-        if bottom:
-            accent = path(0, shadow, width - shadow, height - shadow)
         outer = path(0, 0, width, height)
-        shapes = (f'<path fill="{secondary}" fill-rule="evenodd" d="{outer} {accent}"/>'
-                  f'<path fill="{primary}" fill-rule="evenodd" d="{accent} {interior}"/>'
+        shapes = (f'<path fill="{primary}" fill-rule="evenodd" d="{outer} {interior}"/>'
                   f'<path {panel_paint} d="{interior}"/>')
     else:
         shapes = f'<path {panel_paint} d="{path(0, 0, width, height)}"/>'
@@ -375,7 +372,7 @@ def strip_frame(settings, height, stroke, shadow):
         if stroke:
             center = (f"linear-gradient(to {direction}, @bar_accent {stroke}px, "
                       f"@bar_panel {stroke}px, @bar_panel calc(100% - {thick}px), "
-                      f"@bar_secondary calc(100% - {thick}px))")
+                      f"@bar_accent calc(100% - {thick}px))")
         return f"""
 window#waybar {{
     background-color: transparent;
@@ -398,7 +395,7 @@ window#waybar {{
     if stroke:
         center = (f"linear-gradient(to bottom, @bar_accent {stroke}px, "
                   f"@bar_panel {stroke}px, @bar_panel calc(100% - {thick}px), "
-                  f"@bar_secondary calc(100% - {thick}px))")
+                  f"@bar_accent calc(100% - {thick}px))")
     css = f"""
 window#waybar {{
     background-color: transparent;
@@ -423,9 +420,9 @@ window#waybar {{
         # Keep the shaped end caps and cover only the edge between the popup shoulders.
         edge = "top" if bottom else "bottom"
         opposite = "bottom" if bottom else "top"
-        edge_color = "@bar_accent" if bottom else "@bar_secondary"
+        edge_color = "@bar_accent"
         edge_size = stroke if bottom else thick
-        opposite_color = "@bar_secondary" if bottom else "@bar_accent"
+        opposite_color = "@bar_accent"
         opposite_size = thick if bottom else stroke
         for popup, width in (("overview", 1392), ("launcher", launcher_width)):
             half = width / 2
@@ -731,7 +728,7 @@ window#waybar {{
     padding: 0 {inward}px;
 }}
 """
-    shadow = round((variant or {}).get("shadow", 5))
+    shadow = min(1, round((variant or {}).get("shadow", 5)))
     if choice == "sekai" and variant and style == "floating":
         stroke = round(variant["stroke"])
         css += f"#section-pill:not(.empty) {{ border: {stroke}px solid @bar_accent; }}\n"
@@ -741,7 +738,7 @@ window#waybar {{
 #section-pill {
     background-color: @bar_panel;
     border-style: solid;
-    border-color: @bar_outline;
+    border-color: @bar_accent;
     box-shadow: none;
 }
 #section-pill.empty { background: transparent; border: none; box-shadow: none; }
@@ -750,7 +747,8 @@ window#waybar {{
     border-radius: 0;
 }
 """
-        css += f"#section-pill:not(.empty) {{ margin: 0 {shadow}px {shadow}px 0; box-shadow: {shadow}px {shadow}px #10131c; }}\n"
+        thick = stroke + shadow if stroke else 0
+        css += f"#section-pill:not(.empty) {{ border-width: {stroke}px {thick}px {thick}px {stroke}px; }}\n"
     elif choice == "sekai" and variant:
         stroke = round(variant["stroke"])
         thick = stroke + shadow if stroke else 0
@@ -758,8 +756,6 @@ window#waybar {{
 window#waybar {{
     border: solid @bar_accent;
     border-width: {stroke}px {thick}px {thick}px {stroke}px;
-    border-bottom-color: #10131c;
-    border-right-color: #10131c;
 }}
 #section-pill, #section-pill button {{ border-color: transparent; box-shadow: none; }}
 """

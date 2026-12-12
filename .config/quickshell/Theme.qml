@@ -424,7 +424,8 @@ QtObject {
             const muted = "\"" + _hypr(Qt.tint(border, Qt.alpha(accentSolid, 0.55)), 1) + "\""
             return "hl.config({ general = { col = { active_border = " + primary
                 + ", inactive_border = " + muted
-                + " } }, decoration = { border_part_of_window = false, shadow = { color = \"rgba(10131cff)\", color_inactive = \"rgba(10131cff)\" } } })"
+                + " } }, decoration = { border_part_of_window = false, shadow = { color = " + primary
+                + ", color_inactive = " + muted + " } } })"
         }
         return "hl.config({ general = { col = { active_border = " + _borderLua(accentSolid)
             + ", inactive_border = " + _borderLua(border) + " } } })"

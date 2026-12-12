@@ -84,10 +84,9 @@ def framed_css(cfg, selector, accent, secondary):
         return f"{selector} {{ box-shadow: inset 0 -{width}px {accent} !important; }}\n"
     if choice != "sekai":
         return ""
-    shadow = f"inset -{width}px -{width}px #10131c"
     return f"""
 {selector} {{
-    box-shadow: {shadow}, inset 0 0 0 {width}px {accent} !important;
+    box-shadow: inset 0 0 0 {width}px {accent}, inset -{width * 2}px -{width * 2}px {accent} !important;
 }}
 """
 
@@ -116,7 +115,7 @@ def vivaldi_side_frames(cfg, accent, secondary):
     box-sizing: border-box;
     pointer-events: none;
     border-radius: inherit;
-    box-shadow: inset -{width * 2}px -{width * 2}px #10131c,
+    box-shadow: inset -{width * 2}px -{width * 2}px {accent},
                 inset 0 0 0 {width}px {accent};
 }}
 #browser:is(.tabs-left, .tabs-right) #tabs-tabbar-container {{
@@ -151,9 +150,20 @@ def vivaldi_chrome(cfg, accent, secondary):
         typeface += f':root {{ --genesis-desktop-mode: {choice}; }}\n'
     if choice != "terminal":
         return typeface + framed_css(
-            cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .omni-dropdown, .dashboard-widget)",
+            cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .omni-dropdown)",
             accent, secondary,
-        ) + vivaldi_side_frames(cfg, accent, secondary)
+        ) + vivaldi_side_frames(cfg, accent, secondary) + (f"""
+#browser .startpage .dashboard-widget {{
+    --genesis-widget-line: color-mix(in srgb, {accent} 75%, var(--colorBg));
+    box-sizing: border-box;
+    border: solid var(--genesis-widget-line) !important;
+    border-width: {stroke}px {stroke + bool(stroke)}px {stroke + bool(stroke)}px {stroke}px !important;
+    box-shadow: none !important;
+}}
+#browser .startpage .dashboard-widget:is(:hover, :focus-within) {{
+    --genesis-widget-line: {accent};
+}}
+""" if choice == "sekai" else "")
 
     # Use the compositor's window opacity once, with the same fill on every panel.
     return typeface + f"""
@@ -200,10 +210,15 @@ def vivaldi_chrome(cfg, accent, secondary):
 """
 
 
-def vscode(cfg, palette, write):
+def pure_black_surfaces(palette):
     if palette["bg"].lower() == "#000000":
-        palette = palette | {"panel": "#000000", "card": "#101010",
-                             "hover": "#191919", "highlight": "#242424"}
+        return palette | {"panel": "#000000", "card": "#101010",
+                          "hover": "#191919", "highlight": "#242424"}
+    return palette
+
+
+def vscode(cfg, palette, write):
+    palette = pure_black_surfaces(palette)
     settings = cfg / "Code/User/settings.json"
     if not settings.is_file():
         return
@@ -441,7 +456,17 @@ def vscode(cfg, palette, write):
         write(settings, updated)
 
 
+def neutral_surfaces(palette):
+    neutral = {}
+    for role in ("bg", "panel", "card", "hover"):
+        r, g, b = bytes.fromhex(palette[role].lstrip("#"))
+        level = round(.2126 * r + .7152 * g + .0722 * b)
+        neutral[role] = "#" + f"{level:02x}" * 3
+    return palette | neutral
+
+
 def discord(cfg, palette):
+    palette = pure_black_surfaces(neutral_surfaces(palette))
     roles = {
         "bg-1": "hover", "bg-2": "card", "bg-3": "panel", "bg-4": "bg",
         "text-0": "bg", "text-1": "fg", "text-2": "fg", "text-3": "fg", "text-4": "fg_dim",
@@ -453,6 +478,8 @@ def discord(cfg, palette):
         "text-normal": "fg", "text-muted": "fg_muted", "text-link": "accent",
         "brand-500": "accent",
         "background-base-lowest": "bg", "background-base-lower": "panel",
+        "background-surface-low": "panel", "background-surface-high": "card",
+        "background-surface-higher": "card", "background-surface-highest": "card",
         "background-base-low": "card", "text-default": "fg",
     }
     start, end = "/* BEGIN 43PR WALLPAPER */", "/* END 43PR WALLPAPER */"
@@ -466,7 +493,8 @@ def discord(cfg, palette):
     --font-code: Monocraft, monospace !important;
 }
 """
-    block += f"""
+    if choice != "sekai":
+        block += f"""
 #app-mount :is([class^="sidebar_"], [class*=" sidebar_"], [class^="chat_"],
               [class*=" chat_"], [class*="membersWrap_"], [class*="panels_"],
               [class*="messagesWrapper_"], [class*="channelTextArea_"], [class*="sidebarList_"],
@@ -515,6 +543,34 @@ def discord(cfg, palette):
 }}
 """
     if choice == "sekai":
+        block += f"""
+:root, body, .theme-dark, .theme-light {{
+    --border-thickness: {stroke}px !important;
+    --border: color-mix(in srgb, {palette["accent"]} 62%, {palette["panel"]}) !important;
+    --border-light: color-mix(in srgb, {palette["accent"]} 32%, {palette["panel"]}) !important;
+    --border-hover: {palette["accent"]} !important;
+    --border-subtle: var(--border-light) !important;
+    --border-normal: var(--border) !important;
+    --bg-floating: {palette["card"]} !important;
+}}
+#app-mount :is([class^="guilds_"], [class^="sidebarList_"], [class^="membersWrap_"], [class^="panels_"],
+              [class^="messagesWrapper_"], [class^="subtitleContainer_"], [class^="channelTextArea_"],
+              [class*=" guilds_"], [class*=" sidebarList_"], [class*=" membersWrap_"], [class*=" panels_"],
+              [class*=" messagesWrapper_"], [class*=" subtitleContainer_"], [class*=" channelTextArea_"]) {{
+    --genesis-frame-line: var(--border);
+    outline: none !important;
+    box-shadow: inset 0 0 0 {stroke}px var(--genesis-frame-line),
+                inset -{stroke * 2}px 0 var(--genesis-frame-line),
+                inset 0 -{stroke * 2}px var(--genesis-frame-line) !important;
+    border-radius: {radius}px;
+}}
+#app-mount :is([class^="guilds_"], [class^="sidebarList_"], [class^="membersWrap_"], [class^="panels_"],
+              [class^="messagesWrapper_"], [class^="subtitleContainer_"], [class^="channelTextArea_"],
+              [class*=" guilds_"], [class*=" sidebarList_"], [class*=" membersWrap_"], [class*=" panels_"],
+              [class*=" messagesWrapper_"], [class*=" subtitleContainer_"], [class*=" channelTextArea_"]):is(:hover, :focus-within) {{
+    --genesis-frame-line: color-mix(in srgb, var(--border-hover) 62%, white);
+}}
+"""
         block += """
 #app-mount :is(button, a, [role="button"], [role="menuitem"]):focus-visible {
     outline: 1px solid var(--accent-2);
@@ -641,6 +697,7 @@ body :is(.main-yourLibraryX-entryPoints, .Root__right-sidebar) {{
 
 
 def obsidian(cfg, pal, write):
+    pal = pure_black_surfaces(neutral_surfaces(pal))
     registry = cfg / "obsidian" / "obsidian.json"
     if not registry.is_file():
         return
@@ -712,7 +769,7 @@ body:is(.theme-dark, .theme-light) {{
   --genesis-panel-radius: {radius}px;
   --genesis-panel-edge: {edge}px;
   --genesis-panel-depth: {depth}px;
-  --genesis-panel-shadow: {"#10131c" if choice == "sekai" else pal["accent"]};
+  --genesis-panel-shadow: var(--interactive-accent);
 }}
 body:is(.theme-dark, .theme-light) .workspace::before {{
   content: none !important;
@@ -865,11 +922,30 @@ body:is(.theme-dark, .theme-light) .workspace-tabs .workspace-tab-header.is-acti
 }
 """
     if choice == "sekai":
+        surfaces = (
+            ":is(.workspace-tab-header-container, .workspace-tab-container, "
+            ".workspace-ribbon.mod-primary, .workspace-sidedock-vault-profile, .status-bar, "
+            ".modal, .prompt, .menu)"
+        )
         frame += f"""
-body:is(.theme-dark, .theme-light) :is(.workspace-tab-header-container, .workspace-tab-container,
-  .workspace-ribbon, .workspace-sidedock-vault-profile, .status-bar) {{
+body:is(.theme-dark, .theme-light):not(.is-mobile) {surfaces} {{
+  --genesis-frame-line: color-mix(in srgb, var(--interactive-accent) 60%, var(--genesis-panel-surface));
   background-color: var(--genesis-panel-surface) !important;
-  box-shadow: inset 0 0 0 {edge}px color-mix(in srgb, var(--interactive-accent) 42%, var(--genesis-panel-surface));
+  border-color: transparent !important;
+  box-shadow: inset 0 0 0 {edge}px var(--genesis-frame-line),
+              inset -{depth}px 0 var(--genesis-frame-line),
+              inset 0 -{depth}px var(--genesis-frame-line) !important;
+  outline: none !important;
+}}
+body:is(.theme-dark, .theme-light):not(.is-mobile) {surfaces}:is(:hover, :focus-within) {{
+  --genesis-frame-line: color-mix(in srgb, var(--interactive-accent) 62%, white);
+  box-shadow: inset 0 0 0 {edge}px var(--genesis-frame-line),
+              inset -{depth}px 0 var(--genesis-frame-line),
+              inset 0 -{depth}px var(--genesis-frame-line) !important;
+  outline: none !important;
+}}
+body:is(.theme-dark, .theme-light) .workspace-tab-container:hover::after {{
+  content: none !important;
 }}
 """
     snippets = {"genesis-matugen": css, "genesis-panel-style": frame}

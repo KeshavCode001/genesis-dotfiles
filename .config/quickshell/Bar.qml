@@ -1368,7 +1368,14 @@ Scope {
         width: root.vertical ? root.panelThick : laneItem.implicitWidth + padAlong
         height: root.vertical ? laneItem.implicitHeight + padAlong : root.panelThick
         radius: root.barRadius; color: root.joined || root.islands ? "transparent" : root.bgColor
-        border.width: !root.joined && !root.islands ? root.borderPx : 0; border.color: root.borderColor
+        border.width: Theme.themeType !== "sekai" && !root.joined && !root.islands ? root.borderPx : 0
+        border.color: root.borderColor
+        SekaiFrame {
+            anchors.fill: parent
+            cornerRadius: panel.radius
+            extraDepth: Math.min(1, Theme.presetShadow)
+            drawFrame: !root.joined && !root.islands
+        }
         Loader {
             anchors.fill: parent; active: root.stripSections && !root.fg.frameMode; visible: active
             sourceComponent: ScreenFrame.Tab { geo: root.fg; mergeSide: panel.mergeSide }
@@ -1386,7 +1393,14 @@ Scope {
                     implicitWidth: root.vertical ? root.panelThick : islLane.implicitWidth + pad
                     implicitHeight: root.vertical ? islLane.implicitHeight + pad : root.panelThick
                     radius: root.barRadius; color: root.islands ? root.bgColor : "transparent"
-                    border.width: root.islands ? root.borderPx : 0; border.color: root.borderColor
+                    border.width: Theme.themeType !== "sekai" && root.islands ? root.borderPx : 0
+                    border.color: root.borderColor
+                    SekaiFrame {
+                        anchors.fill: parent
+                        cornerRadius: isl.radius
+                        extraDepth: Math.min(1, Theme.presetShadow)
+                        drawFrame: root.islands
+                    }
                     onDragActiveChanged: panel.dragActive = dragActive
 
                     Lane {

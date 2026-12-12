@@ -78,6 +78,10 @@ Scope {
             color: Theme.alpha(Theme.bg, root.options.opacity < 0 ? Theme.windowOpacity : root.options.opacity / 100)
             border.color: Theme.border
             radius: Theme.panelRadius
+            SekaiFrame {
+                anchors.fill: parent
+                cornerRadius: parent.radius
+            }
         }
 
         Grid {

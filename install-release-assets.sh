@@ -27,7 +27,6 @@ install_pack() {
         --skip-old-files --no-same-owner --no-same-permissions
 }
 
-install_pack genesis-wallpapers.tar.gz "$wallpapers"
 install_pack genesis-pocket-art.tar.gz "$HOME/.cache"
 
 template="$HOME/.local/share/shimejis/plantilla"

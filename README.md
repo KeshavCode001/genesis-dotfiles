@@ -39,7 +39,7 @@ Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled com
 - **Terminal mode** uses square panels, a compact launcher, a bar that follows window opacity, monochrome website styling, and independently adjustable window, workspace, and panel animations. **Super+Ctrl+Enter** opens the fullscreen TermOS session. Its dock can launch RMPC, Browsh, UTUI, and Codex CLI. Lumon and Generals are available from the TermOS app list.
 - **Settings** includes a searchable sidebar, theme mode and palette selection, wallpaper transitions, pure black surfaces, ANSI colors, palette export and inspection, plus shortcuts to the lock screen, calendar, screenshot options, power menu, sidebar, and more.
 - **Settings → Dock** configures placement, app pins, running apps, labels, icon size, opacity and reserved space.
-- **Terminal wallpapers** use **F5** for a fullscreen preview, **F6** to favorite, **F7** for favorites, and **F8** to browse and import stills from `~/Pictures/Wallpapers` as grayscale copies. The repo bundles the Terminal wallpaper collection, and the full installer downloads the general wallpaper collection to `~/Pictures/Wallpapers`.
+- **Terminal wallpapers** use **F5** for a fullscreen preview, **F6** to favorite, **F7** for favorites, and **F8** to browse and import stills from `~/Pictures/Wallpapers` as grayscale copies. The repo bundles the Terminal wallpapers.
 - **RMPC** provides the album art, lyrics, Cava spectrum and hover-aware panels. Add owned media and optional LRC lyric files to `~/Music`, then run `mpc update`. The installer starts MPD and its MPRIS bridge.
 
 ## Browser extensions and accounts
@@ -74,7 +74,7 @@ For mode-specific Vivaldi website styling, load `terminal-web-extension` and `se
 | Configurable shortcuts | [Shortcut sheet](docs/screenshots/shortcuts.webp) · [Keybind editor](docs/screenshots/keybinds.webp) |
 | Session lock | [Lock screen](docs/screenshots/lock-screen.webp) |
 
-The screenshots show a running Genesis desktop. Wallpaper choices in the gallery are examples. The full installer downloads the [wallpaper and Pocket Notch packs](https://github.com/KeshavCode001/genesis-dotfiles/releases/tag/v1.1.0) and verifies their SHA-256 checksums. It preserves existing local wallpapers and sprite files. The wallpaper download is about 1 GiB.
+The screenshots show a running Genesis desktop. Wallpaper choices in the gallery are examples. The full installer downloads the [Pocket Notch artwork pack](https://github.com/KeshavCode001/genesis-dotfiles/releases/tag/v1.1.0) and verifies its SHA-256 checksum. It preserves existing local wallpapers and sprite files.
 
 Pocket Notch installs with animated sprites, official artwork, names, and types for 1,025 Pokémon. The installer also fetches Pokédex entries, evolution data, and cries from the upstream services. If a metadata service is unavailable, retry with `~/.local/bin/poke-fetch-all --metadata-only`.
 

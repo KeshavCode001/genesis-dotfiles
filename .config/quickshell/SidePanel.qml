@@ -99,7 +99,7 @@ Scope {
     readonly property color cText: Theme.text
     readonly property color cDim: Theme.textDim
     readonly property bool terminalStyle: Theme.themeType === "terminal"
-    readonly property real bgFrac: terminalStyle || syncOpacity ? Theme.panelOpacity : bgOpacity / 100
+    readonly property real bgFrac: terminalStyle || syncOpacity ? Theme.barOpacity : bgOpacity / 100
     property bool keyboardOpened: false
     function shellRadius(value) { return terminalStyle ? 0 : value }
 

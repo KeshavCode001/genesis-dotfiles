@@ -621,8 +621,8 @@ Item {
                     BarSlider {
                         label: "BG OPACITY"
                         from: 0; to: 1; step: 0.05; unit: "%"; displayScale: 100
-                        value: page.val("bgOpacity")
-                        onMoved: v => page.set("bgOpacity", v)
+                        value: Theme.barOpacity
+                        enabled: false
                     }
                     BarSlider {
                         label: "MODULE PADDING"

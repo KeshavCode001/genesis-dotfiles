@@ -10,6 +10,7 @@ import Quickshell.Wayland
 import qs.Modules
 import qs.Modules.Bar.Menus
 import qs.Modules.Bar.Menus.ControlPanel
+import qs.Modules.Launcher
 import qs.Asura
 import qs.Services
 
@@ -20,27 +21,31 @@ ShellRoot {
     readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || home + "/.cache"
     property url wallpaperFolder: "file://" + encodeURI(home + "/Pictures/Wallpapers")
     readonly property bool terminal: appearance.themeType === "terminal"
-    readonly property real panelOpacity: terminal || appearance.themeType === "minimal"
-        ? (appearance.themeOverrides?.[appearance.themeType]?.opacity ?? (terminal ? 0.97 : 1))
-        : (preferences.opacity ?? 70) / 100
-    readonly property real panelTint: (preferences.tint ?? 15) / 100
-    property int windowRadius: 8
-    readonly property int systemRadius: terminal ? 0 : Math.max(0, Math.min(36,
-        sekai ? (preset.radius ?? 4) : windowRadius))
+    property var barSurface: ({})
+    readonly property real barOpacity: terminal ? (appearance.themeOverrides?.terminal?.opacity ?? 0.97) : 0.35
+    readonly property color barFill: Qt.alpha(barSurface.fill ?? Colors.cfg.surfaceContainer, barOpacity)
+    function controlFill(fill: color): color {
+        return Qt.alpha(fill, barOpacity);
+    }
 
     FileView {
-        path: root.configHome + "/quickshell/state/performance.json"
+        path: root.cacheHome + "/43pr/waybar/popup-surface.json"
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
-            try { root.windowRadius = JSON.parse(text()).look?.rounding ?? 8; } catch (_) {}
+            try { root.barSurface = JSON.parse(text()); } catch (_) {}
         }
     }
+    readonly property real panelTint: (preferences.tint ?? 15) / 100
+    readonly property bool minimal: !terminal && !sekai
+    readonly property int systemRadius: terminal ? 0 : Math.max(0, Math.min(36,
+        sekai ? (preset.radius ?? 4) : 8))
+
     property var appearance: ({})
     readonly property bool sekai: appearance.themeType === "sekai"
     readonly property var preset: appearance.themeOverrides?.sekai ?? ({})
-    readonly property color panelFill: Qt.alpha(
-        terminal ? "#080808" : Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), panelOpacity)
+    readonly property color panelFill: minimal ? barFill : Qt.alpha(
+        terminal ? "#080808" : Qt.tint(Colors.cfg.surfaceContainer, Qt.alpha(Colors.cfg.primary, panelTint)), barOpacity)
     // Keep collecting messages while the overview is closed.
     readonly property int notificationCount: NotificationService.unreadCount
     property string menu: ""
@@ -159,6 +164,7 @@ ShellRoot {
             showTerminalWallpapers();
             return;
         }
+        root.closeLauncher();
         Quickshell.execDetached(["pkill", "-TERM", "-x", "rofi"]);
         if (!closing && menu === name && (name !== "control" || tab === preferredTab)) {
             closeMenu();
@@ -219,7 +225,178 @@ ShellRoot {
         function power(): void { root.toggle("power", "") }
         function volume(): void { root.toggle("volume", "") }
         function wallpapers(): void { root.toggle("wallpapers", "") }
-        function close(): void { root.closeMenu() }
+        function launcher(options: string, mode: string, current: string): void {
+            if (root.launcherMode === mode && !root.launcherClosing) {
+                root.closeLauncher();
+                return;
+            }
+            root.launcherClosing = false;
+            root.closeMenu();
+            root.launcherOptions = JSON.parse(options);
+            root.launcherCurrent = current;
+            root.launcherScreen = Hyprland.focusedMonitor?.screen ?? Quickshell.screens[0];
+            if (root.launcherScreen) root.launcherMode = mode;
+        }
+        function close(): void {
+            root.closeLauncher();
+            root.closeMenu();
+        }
+    }
+
+    property var launcherOptions: ({})
+    property string launcherMode: ""
+    property bool launcherClosing: false
+    function closeLauncher() {
+        if (launcherMode !== "") launcherClosing = true;
+    }
+    property string launcherCurrent: ""
+    property var launcherScreen
+
+    LazyLoader {
+        active: root.launcherMode !== ""
+        PanelWindow {
+            id: launcherWindow
+            screen: root.launcherScreen
+            anchors { top: true; right: true; bottom: true; left: true }
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "43pr-asura-launcher"
+            WlrLayershell.keyboardFocus: root.launcherClosing ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.closeLauncher()
+            }
+            Item {
+                id: launcherViewport
+                anchors.fill: parent
+                anchors.topMargin: launcherPanel.attached && launcherPanel.edge === "top" ? launcherPanel.depth : 0
+                anchors.bottomMargin: launcherPanel.attached && launcherPanel.edge === "bottom" ? launcherPanel.depth : 0
+                anchors.leftMargin: launcherPanel.attached && launcherPanel.edge === "left" ? launcherPanel.depth : 0
+                anchors.rightMargin: launcherPanel.attached && launcherPanel.edge === "right" ? launcherPanel.depth : 0
+                clip: launcherPanel.attached
+                Item {
+                    id: launcherPanel
+                    readonly property string edge: root.preferences.position ?? "top"
+                    readonly property bool attached: root.launcherOptions.position === "bar"
+                        && root.launcherOptions.barDepth > 0
+                    readonly property real depth: root.launcherOptions.barDepth ?? 0
+                    readonly property bool vertical: edge === "left" || edge === "right"
+                    readonly property bool sliding: attached && (root.launcherOptions.barSlide ?? true)
+                    property real reveal: sliding ? 0 : 1
+                    enabled: !root.launcherClosing
+                    transform: Translate {
+                        x: launcherPanel.sliding && launcherPanel.vertical
+                            ? (launcherPanel.edge === "left" ? -1 : 1) * launcherPanel.width * (1 - launcherPanel.reveal) : 0
+                        y: launcherPanel.sliding && !launcherPanel.vertical
+                            ? (launcherPanel.edge === "top" ? -1 : 1) * launcherPanel.height * (1 - launcherPanel.reveal) : 0
+                    }
+                    function animate() {
+                        slide.stop();
+                        if (!sliding) {
+                            if (root.launcherClosing) root.launcherMode = "";
+                            else reveal = 1;
+                            return;
+                        }
+                        slide.to = root.launcherClosing ? 0 : 1;
+                        slide.duration = Math.max(1, Math.round(Math.abs(slide.to - reveal) * (root.launcherClosing ? 210 : 290)));
+                        slide.start();
+                    }
+                    Component.onCompleted: animate()
+                    Connections {
+                        target: root
+                        function onLauncherClosingChanged() { launcherPanel.animate() }
+                    }
+                    NumberAnimation {
+                        id: slide
+                        target: launcherPanel
+                        property: "reveal"
+                        easing.type: root.launcherClosing ? Easing.InCubic : Easing.OutCubic
+                        onFinished: if (root.launcherClosing) root.launcherMode = ""
+                    }
+                    width: launcher.panelW
+                    height: launcher.panelH
+                    x: {
+                        const position = root.launcherOptions.position;
+                        const gap = root.launcherOptions.inset ?? 0;
+                        if (position === "bar" && root.preferences.position === "left") return 0;
+                        if (position === "bar" && root.preferences.position === "right") return parent.width - width;
+                        if (position.includes("west")) return gap;
+                        if (position.includes("east")) return parent.width - width - gap;
+                        return (parent.width - width) / 2;
+                    }
+                    y: {
+                        const position = root.launcherOptions.position;
+                        const edge = root.preferences.position ?? "top";
+                        const gap = root.launcherOptions.inset ?? 0;
+                        if (position === "bar" && edge === "top") return 0;
+                        if (position === "bar" && edge === "bottom") return parent.height - height;
+                        if (position === "slide-bottom" || position.includes("south")) return parent.height - height - gap;
+                        if (position.includes("north")) return gap;
+                        return (parent.height - height) / 2;
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !launcherPanel.attached
+                        radius: 18
+                        color: root.barFill
+                    }
+                    Shape {
+                        anchors.centerIn: parent
+                        visible: launcherPanel.attached
+                        width: launcherPanel.vertical ? parent.height : parent.width
+                        height: launcherPanel.vertical ? parent.width : parent.height
+                        rotation: ({top: 0, bottom: 180, left: -90, right: 90})[launcherPanel.edge] ?? 0
+                        ShapePath {
+                            fillColor: root.barFill
+                            strokeWidth: -1
+                            PathSvg {
+                                path: {
+                                    const w = launcherPanel.vertical ? launcherPanel.height : launcherPanel.width;
+                                    const h = launcherPanel.vertical ? launcherPanel.width : launcherPanel.height;
+                                    const r = Math.min(18, w / 4, h / 4);
+                                    return `M ${-r} 0 H ${w+r}
+                                        Q ${w} 0 ${w} ${r} V ${h-r}
+                                        Q ${w} ${h} ${w-r} ${h} H ${r}
+                                        Q 0 ${h} 0 ${h-r} V ${r}
+                                        Q 0 0 ${-r} 0 Z`;
+                                }
+                            }
+                        }
+                    }
+                    MouseArea { anchors.fill: parent }
+                    AppLauncher {
+                        id: launcher
+                        isOpen: true
+                        uiScale: 1
+                        panelW: Math.min(launcherWindow.width - 24, root.launcherOptions.width ?? 845)
+                        maxVisible: Math.max(1, Math.min(root.launcherOptions.height ?? 8,
+                            Math.floor((launcherWindow.height - 100) / itemH)))
+                        genesisFixedRows: true
+                        genesisIcons: root.launcherOptions.icons ?? false
+                        genesisOpacityPicker: root.launcherMode === "opacity"
+                        Component.onCompleted: if (genesisOpacityPicker) {
+                            const current = filteredApps.findIndex(entry => entry.name === root.launcherCurrent);
+                            if (current >= 0) selectedIndex = current;
+                        }
+                        onHideLauncher: root.closeLauncher()
+                        onRequestWallpaper: {
+                            root.closeLauncher();
+                            root.toggle("wallpapers", "");
+                        }
+                        onRequestPresets: {
+                            root.closeLauncher();
+                            Quickshell.execDetached(["qs", "ipc", "call", "settings", "toggle"]);
+                        }
+                        onRequestOpenMenu: (name, tab) => {
+                            root.closeLauncher();
+                            if (name === "controlpanel") root.toggle("control", tab);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     LazyLoader {
@@ -230,7 +407,7 @@ ShellRoot {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: (root.centered || (root.fromBottom && root.preferences.position !== "bottom"))
+            WlrLayershell.namespace: root.minimal ? "43pr-asura-minimal-overview" : (root.centered || (root.fromBottom && root.preferences.position !== "bottom"))
                 ? "43pr-asura-popups" : "43pr-asura-popups-attached"
             WlrLayershell.keyboardFocus: root.closing ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
             FocusScope {
@@ -490,8 +667,8 @@ ShellRoot {
                                                 border.width: root.sekai || (root.terminal && tool.activeFocus) ? 1 : 0
                                                 border.color: Colors.cfg.primary
                                                 color: root.terminal ? Qt.alpha(Colors.cfg.primary, tool.selected ? 0.13 : tool.hovered ? 0.08 : 0)
-                                                    : tool.selected ? Colors.cfg.primary : tool.hovered
-                                                    ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                                    : root.controlFill(tool.selected ? Colors.cfg.primary : tool.hovered
+                                                    ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer)
                                             }
                                             onClicked: {
                                                 root.tab = modelData[1];
@@ -524,7 +701,7 @@ ShellRoot {
                                             horizontalPadding: 12
                                             background: Rectangle {
                                                 radius: root.systemRadius
-                                                color: sourceButton.selected ? Colors.cfg.primary : Colors.cfg.surfaceContainer
+                                                color: root.controlFill(sourceButton.selected ? Colors.cfg.primary : Colors.cfg.surfaceContainer)
                                             }
                                             contentItem: Text {
                                                 text: sourceButton.text
@@ -579,8 +756,8 @@ ShellRoot {
                                                         radius: root.systemRadius
                                                         border.width: 1
                                                         border.color: Colors.cfg.primary
-                                                        color: filterChoice.selected ? Colors.cfg.primary : filterChoice.hovered
-                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                                        color: root.controlFill(filterChoice.selected ? Colors.cfg.primary : filterChoice.hovered
+                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer)
                                                     }
                                                     onClicked: root.wallpaperFilter = modelData[1]
                                                 }
@@ -621,8 +798,8 @@ ShellRoot {
                                                         radius: root.systemRadius
                                                         border.width: 1
                                                         border.color: Colors.cfg.primary
-                                                        color: animationChoice.selected ? Colors.cfg.primary : animationChoice.hovered
-                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+                                                        color: root.controlFill(animationChoice.selected ? Colors.cfg.primary : animationChoice.hovered
+                                                            ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer)
                                                     }
                                                     onClicked: Quickshell.execDetached(["bash",
                                                         root.configHome + "/hypr/scripts/wallpaper-picker.sh",
@@ -642,6 +819,7 @@ ShellRoot {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     spacing: 8
                                     GenesisWallpaperButton {
+                                        fillOpacity: root.barOpacity
                                         cornerRadius: root.systemRadius
                                         text: root.wallpaperSharpness === "extra" ? "Sharpen : Extra" : "Sharpen : Standard"
                                         selected: root.wallpaperSharpness === "extra"
@@ -662,7 +840,7 @@ ShellRoot {
                                             radius: root.systemRadius
                                             border.width: 1
                                             border.color: Colors.cfg.primary
-                                            color: root.repeatEnding ? Colors.cfg.primary : Colors.cfg.surfaceContainer
+                                            color: root.controlFill(root.repeatEnding ? Colors.cfg.primary : Colors.cfg.surfaceContainer)
                                         }
                                         onClicked: root.repeatEnding = !root.repeatEnding
                                     }
@@ -687,7 +865,7 @@ ShellRoot {
 
                                         background: Rectangle {
                                             radius: root.systemRadius
-                                            color: Colors.cfg.surfaceContainer
+                                            color: root.controlFill(Colors.cfg.surfaceContainer)
                                             border.width: 1
                                             border.color: loopValue.activeFocus || loopValue.contentItem.activeFocus
                                                 ? Colors.cfg.primary : Qt.alpha(Colors.cfg.primary, 0.45)
@@ -999,6 +1177,8 @@ ShellRoot {
         ControlPanel {
             activeTab: root.tab
             genesisTerminal: root.terminal
+            genesisMinimal: root.minimal
+            genesisOpacity: root.barOpacity
             genesisNightLight: root.nightRequested && nightLight.running
             onHideMenu: root.closeMenu()
             onGenesisSettings: page => root.contextPage = page
@@ -1024,6 +1204,7 @@ ShellRoot {
     Component {
         id: wallhaven
         GenesisWallhaven {
+            fillOpacity: root.barOpacity
             cornerRadius: root.systemRadius
             provider: root.wallpaperProvider
             helper: root.configHome + "/quickshell/upstream/"
@@ -1036,6 +1217,7 @@ ShellRoot {
     Component {
         id: wallpapers
         GenesisWallpaperSelector {
+            fillOpacity: root.barOpacity
             genesisFolder: root.wallpaperFolder
             genesisActiveWallpaper: activeWallpaper.loaded ? activeWallpaper.text().trim() : ""
             onGenesisWallpaperSelected: wallpaper => {

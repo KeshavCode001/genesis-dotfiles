@@ -73,3 +73,14 @@ menu separator {
 #genesis-workspace-visualizer {
     color: @bar_accent;
 }
+
+#genesis-capture-action {
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0 2px;
+    border-radius: 3px;
+    color: @bar_urgent;
+}
+#genesis-capture-action:disabled {
+    color: alpha(@bar_fg, 0.45);
+}

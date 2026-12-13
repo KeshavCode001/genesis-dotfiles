@@ -48,12 +48,6 @@ hl.layer_rule({
     no_anim = true,
 })
 
-hl.window_rule({
-    name = "genesis-terminal-square-windows",
-    match = { class = "^(io[.]genesis[.]termos|kitty|com[.]mitchellh[.]ghostty|Alacritty|foot)$" },
-    rounding = 0,
-})
-
 -- Fullscreen surfaces keep their own opacity.
 hl.window_rule({
     match = { class = ".*", fullscreen = true },

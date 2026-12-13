@@ -40,22 +40,33 @@ async function refresh() {
     try {
         const palette = await requestMatugenPalette("matugen-palette");
         if (!palette) return;
-        if (!enabled || palette.mode === "terminal") {
+        if (!enabled) {
             if (applied) DarkReader.disable();
             applied = undefined;
             return;
         }
-        const key = palette.background + palette.text;
+        const terminal = palette.mode === "terminal";
+        const key = [palette.mode, palette.background, palette.text].join(":");
         if (key === applied) return;
         // Rebuild the page's generated styles, including the base stylesheet.
         if (applied) {
             DarkReader.disable();
             applied = undefined;
         }
-        DarkReader.enable({
-            darkSchemeBackgroundColor: palette.background,
-            darkSchemeTextColor: palette.text,
-        }, documentFixes(palette));
+        // A single engine owns the page so two extensions cannot race to remove its CSS.
+        if (terminal) {
+            DarkReader.enable({
+                darkSchemeBackgroundColor: "#101010",
+                darkSchemeTextColor: "#eeeeee",
+                selectionColor: "#606060",
+                grayscale: 100,
+            }, {ignoreImageAnalysis: ["*"]});
+        } else {
+            DarkReader.enable({
+                darkSchemeBackgroundColor: palette.background,
+                darkSchemeTextColor: palette.text,
+            }, documentFixes(palette));
+        }
         applied = key;
     } catch {
         // Keep the current colors while the local palette is unavailable.

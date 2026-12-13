@@ -220,7 +220,7 @@ FocusScope {
         BlackHole {
             anchors.fill: parent
             iconOpacity: 0
-            showParticles: scene.unlocking
+            showParticles: !scene.dashboard
             opacity: scene.dashboard ? 0 : 1
             boost: scene.unlocking ? 1.35 : 0.45
             Behavior on opacity { NumberAnimation { duration: 380 } }

@@ -68,11 +68,7 @@ def current_app_style(cfg):
         choice = hub.get("themeType")
         preset = json.loads((shell / "theme-types.json").read_text()).get(choice, {})
         options = preset | hub.get("themeOverrides", {}).get(choice, {})
-        try:
-            look = json.loads((shell / "state/performance.json").read_text()).get("look", {})
-        except (OSError, ValueError):
-            look = {}
-        radius = 0 if choice == "terminal" else options.get("radius", look.get("rounding", 8))
+        radius = preset.get("radius", 8)
         return choice, max(0, min(36, int(radius))), max(0, min(8, int(options.get("stroke", 1))))
     except (OSError, ValueError, TypeError):
         return None, 0, 1
@@ -145,9 +141,14 @@ def vivaldi_side_frames(cfg, accent, secondary):
 
 def vivaldi_chrome(cfg, accent, secondary):
     typeface = '#browser { font-family: Monocraft, monospace !important; }\n'
-    choice, _, stroke = current_app_style(cfg)
+    choice, radius, stroke = current_app_style(cfg)
     if choice:
         typeface += f':root {{ --genesis-desktop-mode: {choice}; }}\n'
+    typeface += f"""
+#browser :is(.UrlBar-AddressField, .dashboard-widget, .omni-dropdown, .menu, .dialog, .DownloadPopup) {{
+    border-radius: {radius}px !important;
+}}
+"""
     if choice != "terminal":
         return typeface + framed_css(
             cfg, "#browser :is(.mainbar, .bookmark-bar, .toolbar-statusbar, .omni-dropdown)",

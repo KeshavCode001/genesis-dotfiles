@@ -32,14 +32,14 @@ Log out and back into Hyprland. Use **Super+I** for settings, **Super+W** for wa
 
 Papirus, GTK themes, and complementary fonts install as packages. The theme engine generates accent-colored folder icons. The installer downloads pinned Asura and Serpantinum snapshots for the menu and edge integrations.
 
-Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled community plugins if prompted. Enter coordinates in the weather card for local forecasts. This public setup ships with a starter wallpaper and an empty vault for your notes.
+Open `~/Documents/Genesis Hub` as a vault in Obsidian and enable the bundled community plugins if prompted. Enter coordinates in the weather card for local forecasts. The bundled vault starts empty so you can add your own notes.
 
 ## Desktop presets and controls
 
-- **Terminal mode** uses square panels, a compact launcher, a fixed-opacity bar, monochrome website styling, and independently adjustable window, workspace, and panel animations. **Super+Ctrl+Enter** opens the fullscreen TermOS session. Its dock can launch RMPC, Browsh, UTUI, and Codex CLI. Lumon and Generals are available from the TermOS app list.
+- **Terminal mode** uses square panels, a compact launcher, a bar that follows window opacity, monochrome website styling, and independently adjustable window, workspace, and panel animations. **Super+Ctrl+Enter** opens the fullscreen TermOS session. Its dock can launch RMPC, Browsh, UTUI, and Codex CLI. Lumon and Generals are available from the TermOS app list.
 - **Settings** includes a searchable sidebar, theme mode and palette selection, wallpaper transitions, pure black surfaces, ANSI colors, palette export and inspection, plus shortcuts to the lock screen, calendar, screenshot options, power menu, sidebar, and more.
 - **Settings → Dock** configures placement, app pins, running apps, labels, icon size, opacity and reserved space.
-- **Terminal wallpapers** use **F5** for a fullscreen preview, **F6** to favorite, **F7** for favorites, and **F8** to browse and import stills from `~/Pictures/Wallpapers` as grayscale copies. The public repo includes the procedural starters. Personal wallpaper collections are imported locally.
+- **Terminal wallpapers** use **F5** for a fullscreen preview, **F6** to favorite, **F7** for favorites, and **F8** to browse and import stills from `~/Pictures/Wallpapers` as grayscale copies. The repo bundles the Terminal wallpaper collection, and the full installer downloads the general wallpaper collection to `~/Pictures/Wallpapers`.
 - **RMPC** provides the album art, lyrics, Cava spectrum and hover-aware panels. Add owned media and optional LRC lyric files to `~/Music`, then run `mpc update`. The installer starts MPD and its MPRIS bridge.
 
 ## Browser extensions and accounts
@@ -74,7 +74,17 @@ For mode-specific Vivaldi website styling, load `terminal-web-extension` and `se
 | Configurable shortcuts | [Shortcut sheet](docs/screenshots/shortcuts.webp) · [Keybind editor](docs/screenshots/keybinds.webp) |
 | Session lock | [Lock screen](docs/screenshots/lock-screen.webp) |
 
-The screenshots show a running Genesis desktop. Wallpaper choices in the gallery are examples. The release includes a separate starter wallpaper.
+The screenshots show a running Genesis desktop. Wallpaper choices in the gallery are examples. The full installer downloads the [wallpaper and Pocket Notch packs](https://github.com/KeshavCode001/genesis-dotfiles/releases/tag/v1.1.0) and verifies their SHA-256 checksums. It preserves existing local wallpapers and sprite files. The wallpaper download is about 1 GiB.
+
+Pocket Notch installs with animated sprites, official artwork, names, and types for 1,025 Pokémon. The installer also fetches Pokédex entries, evolution data, and cries from the upstream services. If a metadata service is unavailable, retry with `~/.local/bin/poke-fetch-all --metadata-only`.
+
+### v1.1 desktop changes
+
+- Minimal and Sekai Pop use 35% opacity for bar-linked panels. Terminal follows the window opacity control.
+- Minimal uses Asura's bar-attached launcher with curved joins, a two-way slide, Monocraft, configurable rows and icons, and a matching opacity picker.
+- The overview has matching Tasks and Calendar surfaces and an animated vinyl player with a seek ring.
+- Ctrl+scroll over Waybar workspaces cycles to the media visualizer with album art. Active capture adds an elapsed timer and desktop audio visualizer.
+- Settings Hub hover tilt and the Berserk Fastfetch artwork are included.
 
 ## Credits
 

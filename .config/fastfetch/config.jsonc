@@ -4,94 +4,99 @@
     "type": "kitty-direct",
     "source": "~/.config/fastfetch/Logo.png",
     "height": 18,
-    "padding": { "top": 1, "left": 0, "right": 3 }
+    "padding": { "top": 1, "right": 3 }
   },
   "display": {
-    "separator": " "
+    "separator": "  "
   },
   "modules": [
-    // --- Hardware Section ---
     {
-    "type": "custom",
-    "format": ""
+      "type": "title",
+      "key": "ホスト",
+      "keyColor": "cyan"
     },
-    {
-    "type": "custom",
-    "format": ""
-    },
-    {
-      "type": "custom",
-      "format": "┌──────────────────── Hardware ─────────────────────────┐"
-    },
-    {
-      "type": "cpu",
-      "key": " ├─  ",
-      "keyColor": "38;5;240"
-    },
-    {
-      "type": "gpu",
-      "key": " ├─ 󰍛 ",
-      "keyColor": "38;5;240"
-    },
-    {
-      "type": "memory",
-      "key": " ├─ 󰘚 ",
-      "keyColor": "38;5;240"
-    },
-    {
-      "type": "custom",
-      "format": "└───────────────────────────────────────────────────────┘"
-    },
-
-
-    // --- Software Section ---
-    {
-      "type": "custom",
-      "format": "┌──────────────────── Software ─────────────────────────┐"
-    },
+    "break",
     {
       "type": "os",
-      "key": " ├─ 󰌽 ",
-      "keyColor": "38;5;240"
+      "key": "╭─󰣇 ",
+      "keyColor": "cyan"
     },
     {
       "type": "kernel",
-      "key": " ├─  ",
-      "keyColor": "38;5;240"
+      "key": "├─ ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "packages",
+      "key": "├─󰏖 ",
+      "keyColor": "cyan"
     },
     {
       "type": "wm",
-      "key": " ├─ 󰨇 ",
-      "keyColor": "38;5;240"
+      "key": "├─ ",
+      "keyColor": "cyan"
     },
     {
       "type": "theme",
-      "key": " ├─ 󰉼 ",
-      "keyColor": "38;5;240"
+      "key": "├─󰉼 ",
+      "keyColor": "cyan"
     },
     {
       "type": "icons",
-      "key": " └─ 󰀻 ",
-      "keyColor": "38;5;240"
+      "key": "╰─󰀻 ",
+      "keyColor": "cyan"
     },
+    "break",
     {
-      "type": "font",
-      "key": " ├─ 󰛖 ",
-      "keyColor": "38;5;240"
+      "type": "disk",
+      "key": "╭─󰋊 ",
+      "keyColor": "cyan"
     },
     {
       "type": "terminal",
-      "key": " ├─ 󰞷 ",
-      "keyColor": "38;5;240"
+      "key": "├─ ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "terminalfont",
+      "key": "├─󰛖 ",
+      "keyColor": "cyan"
     },
     {
       "type": "shell",
-      "key": " └─ 󰞷 ",
-      "keyColor": "38;5;240"
+      "key": "╰─ ",
+      "keyColor": "cyan"
+    },
+    "break",
+    {
+      "type": "board",
+      "key": "╭─󰟀 ",
+      "keyColor": "cyan"
     },
     {
-      "type": "custom",
-      "format": "└───────────────────────────────────────────────────────┘"
+      "type": "cpu",
+      "key": "├─ ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "gpu",
+      "key": "├─󰍛 ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "display",
+      "key": "├─󰍹 ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "memory",
+      "key": "├─󰘚 ",
+      "keyColor": "cyan"
+    },
+    {
+      "type": "uptime",
+      "key": "╰─󰥔 ",
+      "keyColor": "cyan"
     }
   ]
 }

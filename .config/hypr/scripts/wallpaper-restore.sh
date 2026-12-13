@@ -11,8 +11,8 @@ for _ in {1..20}; do
 done
 
 terminal_wallpaper="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/terminal-wallpaper.sh"
-if bash "$terminal_wallpaper" check && bash "$terminal_wallpaper" restore; then
-    exit 0
+if bash "$terminal_wallpaper" check; then
+    exec bash "$terminal_wallpaper" restore
 fi
 
 if IFS= read -r selected < "$HOME/.cache/43pr/last-wallpaper" && [[ -f "$selected" ]]; then

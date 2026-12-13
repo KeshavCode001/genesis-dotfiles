@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Genesis Matugen for Websites",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Color websites using the local Matugen palette and Dark Reader's dynamic theme engine.",
   "permissions": [
     "storage",

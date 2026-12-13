@@ -2,7 +2,7 @@
 Description=Vivaldi live Matugen palette
 
 [Service]
-ExecStart=/usr/bin/python3 %h/.config/vivaldi-matugen/serve.py
+ExecStart=/usr/bin/python3 %h/dotfiles/.config/vivaldi-matugen/serve.py
 Restart=on-failure
 NoNewPrivileges=true
 

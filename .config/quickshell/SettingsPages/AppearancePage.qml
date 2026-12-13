@@ -120,22 +120,35 @@ Item {
     readonly property var profileOptions: ["power-saver", "balanced", "performance"]
     readonly property var layoutOptions: ["dwindle", "scrolling", "master"]
     readonly property var borderStyleOptions: ["full", "corner"]
-    readonly property var workspaceStyleOptions: ["slide", "slidefade", "slidevert", "slidefadevert"]
 
     property var motionDraft: ({})
-    readonly property var terminalMotion: Object.assign({}, Theme.themeVariant?.terminalMotion ?? {}, motionDraft)
+    property var motionPresets: ({})
+    readonly property bool terminalAnimations: Theme.themeType === "terminal"
+    readonly property string motionKey: terminalAnimations ? "terminalMotion" : "motion"
+    readonly property var motionOverrides: Theme.themeOverrides[Theme.themeType] ?? ({})
+    readonly property string motionPolicy: motionOverrides.motionPolicy ?? "auto"
+    readonly property var motion: Object.assign({}, motionPresets[Theme.themeType] ?? {},
+                                                motionOverrides[motionKey] ?? {}, motionDraft)
     readonly property var windowMotionStyles: ["slide", "slide bottom", "slide top", "slide left", "slide right", "popin", "gnomed"]
     readonly property var workspaceMotionStyles: ["slide", "slidefade", "slidevert", "slidefadevert", "fade"]
     readonly property var layerMotionStyles: ["fade", "slide", "slide bottom", "slide top", "slide left", "slide right", "popin"]
 
-    function saveTerminalMotion(key, value) {
-        const controls = Object.assign({}, Theme.themeVariant?.terminalMotion ?? {}, {[key]: value})
+    FileView {
+        path: Quickshell.shellPath("motion-presets.json")
+        onLoaded: page.motionPresets = JSON.parse(text())
+    }
+    Connections {
+        target: Theme
+        function onThemeTypeChanged() { page.motionDraft = ({}) }
+    }
+
+    function saveMotion(key, value, extra = {}) {
+        const controls = Object.assign({}, motionOverrides[motionKey] ?? {}, {[key]: value}, extra)
         motionDraft = ({})
-        Theme.setTerminalAnimations({terminalMotion: controls})
+        Theme.setMotionOptions({[motionKey]: controls})
     }
 
     readonly property var profileLabels: ({ "power-saver": "POWER SAVER", balanced: "BALANCED", performance: "PERFORMANCE" })
-    readonly property var workspaceStyleLabels: ({ slide: "SLIDE", slidefade: "FADE", slidevert: "VERT", slidefadevert: "VERT FADE" })
 
     // Profiles the system can't provide are shown dimmed instead of hidden
     readonly property var unavailableProfiles: profileOptions.filter(p => availableProfiles.indexOf(p) < 0)
@@ -332,8 +345,7 @@ Item {
                 layout: l.layout
             },
             decoration: {
-                rounding: live && Theme.themeType === "terminal" ? 0
-                    : live && Theme.themeType === "sekai" ? Theme.panelRadius : l.rounding,
+                rounding: live ? Theme.panelRadius : 8,
                 blur: fxOn ? blur : { enabled: false },
                 shadow: live && Theme.themeType === "sekai"
                     ? { enabled: Theme.panelStroke > 0 && Theme.presetShadow > 0,
@@ -342,8 +354,9 @@ Item {
                     ? { enabled: true, range: high ? l.shadowRange + 12 : l.shadowRange, render_power: l.shadowPower }
                     : { enabled: false }
             },
-            animations: { enabled: live && Theme.themeType === "terminal"
-                ? Theme.themeVariant?.animations === true : animationsEnabled }
+            animations: { enabled: !live ? animationsEnabled
+                : terminalAnimations ? Theme.themeVariant?.animations === true
+                : motionPolicy === "auto" ? animationsEnabled : motionPolicy === "on" }
         }
 
         // Proportional blur needs the shader blur blend path.
@@ -354,7 +367,7 @@ Item {
             + (blendOn ? ", use_shader_blur_blend = true" : "") + " } })")
         stmts.push("hl.config(" + luaTable(cfg, 0) + ")")
         stmts.push("hl.curve(\"easeOut\", { type = \"bezier\", points = { {0.05, 0.9}, {0.1, 1.0} } })")
-        if (!live || Theme.themeType !== "terminal") {
+        if (!live) {
             stmts.push(animLine("windows",    l.speedWindows,    "easeOut"))
             stmts.push(animLine("windowsIn",  l.speedWindows,    "genesisMotion", "slide"))
             stmts.push(animLine("windowsOut", l.speedWindows,    "genesisMotion", "slide"))
@@ -1128,7 +1141,7 @@ Item {
                     label: "TERMINAL ANIMATIONS"
                     options: ["off", "on"]
                     current: Theme.themeVariant?.animations === true ? "on" : "off"
-                    onPicked: value => Theme.setTerminalAnimations({animations: value === "on"})
+                    onPicked: value => Theme.setMotionOptions({animations: value === "on"})
                 }
                 BarSlider {
                     visible: Theme.themeType === "terminal"
@@ -1145,99 +1158,6 @@ Item {
                     unit: "%"
                     value: Math.round(Theme.windowOpacity * 100)
                     onCommitted: v => Theme.setWindowOpacity(v / 100)
-                }
-            }
-
-            SectionTitle {
-                visible: Theme.themeType === "terminal" && Theme.themeVariant?.animations === true
-                text: "TERMINAL MOTION"
-            }
-            Card {
-                visible: Theme.themeType === "terminal" && Theme.themeVariant?.animations === true
-                Repeater {
-                    model: [
-                        ["Window open", "windowsIn", 1.8, "slide bottom", page.windowMotionStyles],
-                        ["Window close", "windowsOut", 1.4, "slide bottom", page.windowMotionStyles],
-                        ["Window move and resize", "windowsMove", 1.8, "", []],
-                        ["Workspace switch", "workspaces", 1.8, "slidefade", page.workspaceMotionStyles],
-                        ["Special workspace", "specialWorkspace", 1.8, "slidefade", page.workspaceMotionStyles],
-                        ["Panel open", "layersIn", 1.8, "fade", page.layerMotionStyles],
-                        ["Panel close", "layersOut", 1.4, "fade", page.layerMotionStyles],
-                        ["Window fade in", "fadeIn", 1.8, "", []],
-                        ["Window fade out", "fadeOut", 1.4, "", []],
-                        ["Focus and opacity fade", "fadeSwitch", 1.8, "", []],
-                        ["Popup fade", "fadePopups", 1.8, "", []],
-                        ["Border fade", "border", 1.8, "", []]
-                    ]
-                    delegate: Column {
-                        required property var modelData
-                        width: parent.width
-                        spacing: 6
-                        BarChoice {
-                            label: modelData[0].toUpperCase()
-                            options: ["off", "on"]
-                            current: page.terminalMotion[modelData[1] + "Enabled"] === false ? "off" : "on"
-                            onPicked: value => page.saveTerminalMotion(modelData[1] + "Enabled", value === "on")
-                        }
-                        BarSlider {
-                            label: "DURATION"
-                            from: 0.5; to: 10; step: 0.1; displayScale: 100; unit: " ms"
-                            value: page.terminalMotion[modelData[1] + "Speed"]
-                                ?? (modelData[1] === "fadeIn" ? page.terminalMotion.windowsInSpeed
-                                    : modelData[1] === "fadeOut" ? page.terminalMotion.windowsOutSpeed : undefined)
-                                ?? modelData[2]
-                            onMoved: value => page.motionDraft = ({[modelData[1] + "Speed"]: value})
-                            onCommitted: value => page.saveTerminalMotion(modelData[1] + "Speed", value)
-                        }
-                        BarChoice {
-                            visible: modelData[4].length > 0
-                            label: "STYLE"
-                            options: modelData[4]
-                            current: page.terminalMotion[modelData[1] + "Style"] ?? modelData[3]
-                            onPicked: value => page.saveTerminalMotion(modelData[1] + "Style", value)
-                        }
-                    }
-                }
-                BarChoice {
-                    label: "MOTION BLUR"
-                    options: ["off", "on"]
-                    current: page.terminalMotion.blur === false ? "off" : "on"
-                    onPicked: value => page.saveTerminalMotion("blur", value === "on")
-                }
-                Cols {
-                    Repeater {
-                        model: [
-                            ["WORKSPACE SLIDE DISTANCE", "distance", 0, 100,
-                             15, 1, "%"],
-                            ["WINDOW POP-IN START SIZE", "size", 0, 100, 70, 1, "%"],
-                            ["MOTION BLUR SAMPLES", "samples", 1, 64, 32, 1, ""],
-                            ["EASING X1", "x1", 0, 1, 0.22, 0.01, ""],
-                            ["EASING Y1", "y1", 0, 1, 0.52, 0.01, ""],
-                            ["EASING X2", "x2", 0, 1, 0.32, 0.01, ""],
-                            ["EASING Y2", "y2", 0, 1, 1, 0.01, ""]
-                        ]
-                        delegate: BarSlider {
-                            required property var modelData
-                            label: modelData[0]
-                            from: modelData[2]; to: modelData[3]; step: modelData[5]
-                            decimals: step < 1 ? 2 : 0
-                            unit: modelData[6]
-                            value: page.terminalMotion[modelData[1]]
-                                ?? (modelData[1] === "distance"
-                                    && ["slide", "slidevert"].includes(page.terminalMotion.workspacesStyle) ? 100 : modelData[4])
-                            onMoved: value => page.motionDraft = ({[modelData[1]]: value})
-                            onCommitted: value => page.saveTerminalMotion(modelData[1], value)
-                        }
-                    }
-                }
-                BarChoice {
-                    label: "ANIMATION DEFAULTS"
-                    options: ["reset"]
-                    labels: ({reset: "RESET MOTION"})
-                    onPicked: {
-                        page.motionDraft = ({})
-                        Theme.setTerminalAnimations({terminalMotion: {}})
-                    }
                 }
             }
 
@@ -1384,18 +1304,6 @@ Item {
                             }
                         }
                         BarSlider {
-                            label: "ROUNDING"
-                            from: 0; to: 30; step: 1; unit: " px"
-                            value: Theme.themeType === "sekai" ? Theme.panelRadius : page.look.rounding
-                            onMoved: v => {
-                                if (Theme.themeType === "sekai") Theme.changePreset({radius: v}, false)
-                                else page.setLook("rounding", v)
-                            }
-                            onCommitted: v => {
-                                if (Theme.themeType === "sekai") Theme.changePreset({radius: v}, true)
-                            }
-                        }
-                        BarSlider {
                             label: "ACCENT COLOR OPACITY"
                             from: page.borderOpacityMin; to: page.borderOpacityMax; step: 0.05
                             unit: "%"; displayScale: 100
@@ -1446,7 +1354,161 @@ Item {
                 width: parent.width; spacing: 6
                 topPadding: 2
 
-                SectionTitle { text: "ANIMATIONS & SPEED" }
+                SectionTitle {
+                    text: page.terminalAnimations ? "TERMINAL MOTION"
+                        : Theme.themeType === "sekai" ? "SEKAI POP MOTION" : "MINIMAL MOTION"
+                }
+                Card {
+                    BarChoice {
+                        visible: !page.terminalAnimations
+                        label: "DESKTOP ANIMATIONS"
+                        options: page.animationOptions
+                        current: page.motionPolicy
+                        onPicked: value => Theme.setMotionOptions({motionPolicy: value})
+                    }
+                    BarSlider {
+                        label: "DEFAULT BOUNCE STRENGTH"
+                        from: 0; to: 100; step: 5; unit: "%"
+                        value: page.motion.bounceStrength ?? 100
+                        onMoved: value => page.motionDraft = ({bounceStrength: value})
+                        onCommitted: value => page.saveMotion("bounceStrength", value)
+                    }
+                    Repeater {
+                        model: [
+                            ["Window open", "windowsIn", 1.8, "slide bottom", page.windowMotionStyles],
+                            ["Window close", "windowsOut", 1.4, "slide bottom", page.windowMotionStyles],
+                            ["Window move and resize", "windowsMove", 1.8, "", []],
+                            ["Workspace switch", "workspaces", 1.8, "slidefade", page.workspaceMotionStyles],
+                            ["Special workspace", "specialWorkspace", 1.8, "slidefade", page.workspaceMotionStyles],
+                            ["Panel open", "layersIn", 1.8, "fade", page.layerMotionStyles],
+                            ["Panel close", "layersOut", 1.4, "fade", page.layerMotionStyles],
+                            ["Window fade in", "fadeIn", 1.8, "", []],
+                            ["Window fade out", "fadeOut", 1.4, "", []],
+                            ["Focus and opacity fade", "fadeSwitch", 1.8, "", []],
+                            ["Popup fade", "fadePopups", 1.8, "", []],
+                            ["Border fade", "border", 1.8, "", []]
+                        ]
+                        delegate: Column {
+                            required property var modelData
+                            readonly property string easing: page.motion[modelData[1] + "Easing"] ?? "theme"
+                            readonly property bool windowTransition: ["windowsIn", "windowsOut"].includes(modelData[1])
+                            readonly property bool openingFadeSuppressed: modelData[1] === "fadeIn"
+                                && page.motion.windowsInEasing === "bounce" && page.motion.windowsInEnabled !== false
+                                && page.motion.windowsInStyle !== "gnomed"
+                            readonly property bool coordinatedReflow: modelData[1] === "windowsMove"
+                                && ["windowsIn", "windowsOut"].some(leaf => page.motion[leaf + "Easing"] === "bounce"
+                                    && page.motion[leaf + "Enabled"] !== false && page.motion[leaf + "Style"] !== "gnomed")
+                            readonly property string motionStyle: page.motion[modelData[1] + "Style"] ?? modelData[3]
+                            readonly property bool canBounce: !modelData[1].startsWith("fade")
+                                && modelData[1] !== "border" && !["fade", "gnomed"].includes(motionStyle)
+                            width: parent.width
+                            spacing: 6
+                            BarChoice {
+                                label: modelData[0].toUpperCase()
+                                options: ["off", "on"]
+                                current: openingFadeSuppressed || page.motion[modelData[1] + "Enabled"] === false ? "off" : "on"
+                                enabled: !openingFadeSuppressed
+                                onPicked: value => page.saveMotion(modelData[1] + "Enabled", value === "on")
+                            }
+                            Note {
+                                visible: coordinatedReflow
+                                text: "Tiles use a shorter, smooth resize while a window bounces in or out."
+                            }
+                            Note {
+                                visible: openingFadeSuppressed
+                                text: "Window Open Bounce keeps the window visible throughout the transition."
+                            }
+                            BarSlider {
+                                enabled: !openingFadeSuppressed
+                                label: "DURATION"
+                                from: 0.5; to: 10; step: 0.1; displayScale: 100; unit: " ms"
+                                value: page.motion[modelData[1] + "Speed"]
+                                    ?? (modelData[1] === "fadeIn" ? page.motion.windowsInSpeed
+                                        : modelData[1] === "fadeOut" ? page.motion.windowsOutSpeed : undefined)
+                                    ?? modelData[2]
+                                onMoved: value => page.motionDraft = ({[modelData[1] + "Speed"]: value})
+                                onCommitted: value => page.saveMotion(modelData[1] + "Speed", value)
+                            }
+                            BarChoice {
+                                visible: modelData[4].length > 0
+                                label: "STYLE"
+                                options: modelData[4]
+                                current: motionStyle
+                                onPicked: value => page.saveMotion(modelData[1] + "Style", value)
+                            }
+                            BarChoice {
+                                visible: canBounce
+                                enabled: !coordinatedReflow
+                                label: windowTransition ? modelData[0].toUpperCase() + " EASING" : "EASING"
+                                options: ["theme", "smooth", "bounce"]
+                                current: easing
+                                onPicked: value => page.saveMotion(modelData[1] + "Easing", value)
+                            }
+                            BarSlider {
+                                visible: canBounce && easing === "bounce" && !coordinatedReflow
+                                label: "BOUNCE STRENGTH"
+                                from: 0; to: 100; step: 5; unit: "%"
+                                value: page.motion[modelData[1] + "BounceStrength"] ?? page.motion.bounceStrength ?? 100
+                                onMoved: value => page.motionDraft = ({[modelData[1] + "BounceStrength"]: value})
+                                onCommitted: value => page.saveMotion(modelData[1] + "BounceStrength", value)
+                            }
+                            BarChoice {
+                                visible: canBounce && easing === "bounce" && !coordinatedReflow
+                                    && page.motion[modelData[1] + "BounceStrength"] !== undefined
+                                label: "BOUNCE STRENGTH SOURCE"
+                                options: ["default", "custom"]
+                                current: "custom"
+                                onPicked: value => {
+                                    if (value === "default") page.saveMotion(modelData[1] + "BounceStrength", undefined)
+                                }
+                            }
+                        }
+                    }
+                    BarChoice {
+                        visible: page.terminalAnimations
+                        label: "MOTION BLUR"
+                        options: ["off", "on"]
+                        current: page.motion.blur === false ? "off" : "on"
+                        onPicked: value => page.saveMotion("blur", value === "on")
+                    }
+                    Cols {
+                        Repeater {
+                            model: [
+                                ["WORKSPACE SLIDE DISTANCE", "distance", 0, 100,
+                                 15, 1, "%"],
+                                ["WINDOW POP-IN START SIZE", "size", 0, 100, 70, 1, "%"],
+                                ["WINDOW BOUNCE START SIZE", "bounceSize", 0, 85, 60, 1, "%"],
+                                ["MOTION BLUR SAMPLES", "samples", 1, 64, 32, 1, ""],
+                                ["EASING X1", "x1", 0, 1, 0.22, 0.01, ""],
+                                ["EASING Y1", "y1", 0, page.terminalAnimations ? 1 : 1.6, 0.52, 0.01, ""],
+                                ["EASING X2", "x2", 0, 1, 0.32, 0.01, ""],
+                                ["EASING Y2", "y2", 0, page.terminalAnimations ? 1 : 1.6, 1, 0.01, ""]
+                            ]
+                            delegate: BarSlider {
+                                required property var modelData
+                                label: modelData[0]
+                                visible: modelData[1] !== "samples" || page.terminalAnimations
+                                from: modelData[2]; to: modelData[3]; step: modelData[5]
+                                decimals: step < 1 ? 2 : 0
+                                unit: modelData[6]
+                                value: page.motion[modelData[1]]
+                                    ?? (modelData[1] === "distance"
+                                        && ["slide", "slidevert"].includes(page.motion.workspacesStyle) ? 100 : modelData[4])
+                                onMoved: value => page.motionDraft = ({[modelData[1]]: value})
+                                onCommitted: value => page.saveMotion(modelData[1], value)
+                            }
+                        }
+                    }
+                    BarChoice {
+                        label: "ANIMATION DEFAULTS"
+                        options: ["reset"]
+                        labels: ({reset: "RESET MOTION"})
+                        onPicked: {
+                            page.motionDraft = ({})
+                            Theme.setMotionOptions({[page.motionKey]: {}, motionPolicy: "auto"})
+                        }
+                    }
+                }
 
                 Card {
                     BarSlider {
@@ -1459,41 +1521,6 @@ Item {
 
                     Note {
                         text: "Applies to the Waybar calendar, Wi-Fi, and Bluetooth popups."
-                    }
-
-                    Cols {
-                        BarSlider {
-                            label: "WINDOWS"
-                            from: 1; to: 20; step: 1
-                            value: page.look.speedWindows
-                            onMoved: v => page.setLook("speedWindows", v)
-                        }
-                        BarSlider {
-                            label: "BORDER"
-                            from: 1; to: 20; step: 1
-                            value: page.look.speedBorder
-                            onMoved: v => page.setLook("speedBorder", v)
-                        }
-                        BarSlider {
-                            label: "FADE"
-                            from: 1; to: 20; step: 1
-                            value: page.look.speedFade
-                            onMoved: v => page.setLook("speedFade", v)
-                        }
-                        BarSlider {
-                            label: "WORKSPACES"
-                            from: 1; to: 20; step: 1
-                            value: page.look.speedWorkspaces
-                            onMoved: v => page.setLook("speedWorkspaces", v)
-                        }
-                    }
-
-                    BarChoice {
-                        label: "WORKSPACE STYLE"
-                        options: page.workspaceStyleOptions
-                        labels: page.workspaceStyleLabels
-                        current: page.look.workspaceStyle
-                        onPicked: v => page.setLook("workspaceStyle", v)
                     }
                 }
             }
@@ -1519,13 +1546,6 @@ Item {
                             value: Theme.bgAlpha
                             onMoved: v => Theme.bgAlpha = v
                             onCommitted: v => Theme.setHub("bgAlpha", page.round2(v))
-                        }
-                        BarSlider {
-                            label: "CORNER RADIUS"
-                            from: page.radiusMin; to: page.radiusMax; step: 1; unit: " px"
-                            value: Theme.radius
-                            onMoved: v => Theme.radius = Math.round(v)
-                            onCommitted: v => Theme.setHub("radius", Math.round(v))
                         }
                         BarSlider {
                             label: "TILT STRENGTH"

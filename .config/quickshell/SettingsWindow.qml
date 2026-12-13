@@ -68,6 +68,7 @@ Scope {
 
     property var navItems: [
         { name: "Appearance", icon: "󰏘", page: "AppearancePage", keywords: "motion borders effects interface accessibility opacity" },
+        { name: "Workspace Overview", icon: "󰕮", page: "WorkspaceOverviewPage", keywords: "windows move switch close" },
         { name: "Wallpaper", icon: "󰸉", page: "DesktopOptionsPage" },
         { name: "Themes & Templates", icon: "󰉼", page: "ThemesPage", keywords: "palette colors matugen export" },
         { name: "Desktop Widgets", icon: "󰕮", page: "WidgetsPage" },
@@ -95,6 +96,7 @@ Scope {
         { name: "Bluetooth", icon: "\uf293", page: "BluetoothPage" },
         { name: "Storage", icon: "\uf0a0", page: "StoragePage" },
         { name: "Updates", icon: "󰚰", page: "UpdatesPage" },
+        { name: "Settings Health", icon: "󰓅", page: "HealthPage", keywords: "diagnostics matugen bar brightness wallpaper mpd" },
         { name: "Advanced", icon: "󰆍", page: "DesktopOptionsPage", keywords: "configuration files raw json lua rasi app browser" }
     ]
 
@@ -578,6 +580,8 @@ Scope {
                 prewarm: win.sized && !life.opened
                 fadeDuration: 260
                 fadeOnly: true
+                hoverArea: inputRect
+                hoverTilt: !root.dragging && !root.resizing
 
                 Behavior on x      { enabled: !root.dragging && !root.resizing && win.reveal; NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic } }
                 Behavior on y      { enabled: !root.dragging && !root.resizing && win.reveal; NumberAnimation { duration: Theme.animMed; easing.type: Easing.OutCubic } }

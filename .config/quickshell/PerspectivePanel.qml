@@ -6,9 +6,19 @@ Item {
     default property alias content: contentContainer.data
     property bool open: false
     property real tiltStrength: Theme.tiltStrength
-    property real parallaxX: 0
-    property real parallaxY: 0
-    readonly property bool hovered: hover.hovered   // used by the settings window for Esc
+    property Item hoverArea: root
+    property bool hoverTilt: !fadeOnly
+    readonly property bool trackingTilt: open && hoverTilt && hovered
+        && hoverArea.width > 0 && hoverArea.height > 0
+    readonly property real parallaxX: trackingTilt
+        ? Math.round((0.5 - pointerY / hoverArea.height) * tiltStrength * 4) / 4 : 0
+    readonly property real parallaxY: trackingTilt
+        ? Math.round((pointerX / hoverArea.width - 0.5) * tiltStrength * 4) / 4 : 0
+    readonly property real pointerX: hover.point.position.x - (hoverArea === root ? 0 : hoverArea.x)
+    readonly property real pointerY: hover.point.position.y - (hoverArea === root ? 0 : hoverArea.y)
+    // An untransformed input region keeps hover coordinates stable while the card tilts.
+    readonly property bool hovered: hover.hovered && pointerX >= 0 && pointerX <= hoverArea.width
+        && pointerY >= 0 && pointerY <= hoverArea.height
 
     // ---- optional knobs; defaults keep the previous behaviour -------------
     property int fadeDuration: Theme.animMed
@@ -44,7 +54,7 @@ Item {
             origin.x: root.width / 2
             origin.y: root.height / 2
             axis { x: 1; y: 0; z: 0 }
-            angle: root.fadeOnly ? 0 : root.open ? root.parallaxX : 20
+            angle: root.open ? root.parallaxX : (root.fadeOnly ? 0 : 20)
 
             Behavior on angle {
                 NumberAnimation { duration: root.tiltDuration; easing.type: Easing.OutCubic }
@@ -55,7 +65,7 @@ Item {
             origin.x: root.width / 2
             origin.y: root.height / 2
             axis { x: 0; y: 1; z: 0 }
-            angle: root.fadeOnly ? 0 : root.open ? root.parallaxY : -16
+            angle: root.open ? root.parallaxY : (root.fadeOnly ? 0 : -16)
 
             Behavior on angle {
                 NumberAnimation { duration: root.tiltDuration; easing.type: Easing.OutCubic }
@@ -75,16 +85,8 @@ Item {
 
     HoverHandler {
         id: hover
+        parent: root.hoverArea === root ? root : root.hoverArea.parent
         enabled: root.open
-        onPointChanged: {
-            if (!root.open || root.fadeOnly) return
-            var nx = (point.position.x / root.width) - 0.5
-            var ny = (point.position.y / root.height) - 0.5
-            // quantize to 0.25 deg: tiny mouse moves no longer retarget the animations
-            root.parallaxX = Math.round(-ny * root.tiltStrength * 4) / 4
-            root.parallaxY = Math.round( nx * root.tiltStrength * 4) / 4
-        }
-        onHoveredChanged: if (!hovered) { root.parallaxX = 0; root.parallaxY = 0 }
     }
 
     Item {

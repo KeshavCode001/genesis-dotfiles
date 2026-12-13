@@ -1,3 +1,4 @@
+import "OsdOptions.js" as OsdOptions
 import Quickshell
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
@@ -24,28 +25,7 @@ Scope {
     readonly property int keepVisible: 40
     readonly property int toolsHeight: 28
 
-    readonly property var numSpec: ({
-        mediaScale:    { min: 20,  max: 200,   def: 70,   step: 2,   unit: "%" },
-        volScale:      { min: 20,  max: 200,   def: 80,   step: 5,   unit: "%" },
-        mediaWidth:    { min: 200, max: 1000,  def: 420,  step: 10,  unit: "px" },
-        portraitWidth: { min: 120, max: 700,   def: 260,  step: 10,  unit: "px" },
-        flyoutWidth:   { min: 120, max: 800,   def: 320,  step: 10,  unit: "px" },
-        artSize:       { min: 16,  max: 200,   def: 52,   step: 4,   unit: "px" },
-        cardRadius:    { min: 0,   max: 80,    def: 24,   step: 2,   unit: "px" },
-        barCount:      { min: 2,   max: 128,   def: 24,   step: 2,   unit: "" },
-        barRadius:     { min: 0,   max: 40,    def: 40,   step: 2,   unit: "px", full: true },
-        barSpacing:    { min: 0,   max: 30,    def: 3,    step: 1,   unit: "px" },
-        barHeight:     { min: 4,   max: 400,   def: 20,   step: 2,   unit: "px" },
-        barFps:        { min: 5,   max: 144,   def: 30,   step: 5,   unit: " fps" },
-        barSensitivity:{ min: 20,  max: 300,   def: 100,  step: 10,  unit: "%" },
-        mediaTimeout:  { min: 250, max: 60000, def: 3000, step: 250, unit: "s" },
-        volTimeout:    { min: 100, max: 30000, def: 1200, step: 100, unit: "s" },
-        fadeMs:        { min: 0,   max: 1500,  def: 150,  step: 25,  unit: " ms" },
-        bgOpacity:     { min: 0,   max: 100,   def: Math.max(10, Math.round((Theme.bg.a ?? 1) * 20) * 5),     step: 5, unit: "%" },
-        artOpacity:    { min: 0,   max: 100,   def: Math.max(20, Math.round((Theme.bgAlpha ?? 1) * 20) * 5), step: 5, unit: "%" },
-        barOpacity:    { min: 0,   max: 100,   def: 90,   step: 5,   unit: "%" },
-        barDimOpacity: { min: 0,   max: 100,   def: 30,   step: 5,   unit: "%" }
-    })
+    readonly property var numSpec: OsdOptions.media(Theme.bg.a ?? 1, Theme.bgAlpha ?? 1)
     readonly property var numKeys: Object.keys(numSpec)
 
     readonly property var boolDefaults: ({

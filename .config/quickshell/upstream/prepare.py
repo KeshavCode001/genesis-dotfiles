@@ -18,9 +18,29 @@ def write(path, text):
 
 
 asura, serpantinum = map(Path, sys.argv[1:])
+# Genesis restores the session wallpaper and owns the wallpaper picker.
+config_qml = asura / "Asura/Config.qml"
+config_source = config_qml.read_text()
+config_source = re.sub(
+    r"(?m)^                wallpaperService\.applyWallpaper\(\);\n", "", config_source, count=1)
+config_source = re.sub(
+    r"\n                    Qt\.callLater\(function\(\) \{\n"
+    r"                        wallpaperService\.applyWallpaper\(\);\n"
+    r"                    \}\);", "", config_source, count=1)
+write(config_qml, config_source)
+
+notification_qml = asura / "Services/NotificationService.qml"
+notification_source = notification_qml.read_text()
+notification_source = re.sub(
+    r'(?ms)^    property var notifications: \[\s*\{[^{}]*'
+    r'summary: "Welcome to Shell"[^{}]*\}\s*\]',
+    "    property var notifications: []", notification_source, count=1)
+write(notification_qml, notification_source)
+
 modules = asura / "Modules"
 picker = (modules / "WallpaperSelector.qml").read_text()
 picker = replace(picker, '    property string appliedWallpaperUrl: ""', '''    property string appliedWallpaperUrl: ""
+    property real fillOpacity: -1
     property url genesisFolder
     property string genesisActiveWallpaper
     signal genesisWallpaperSelected(url wallpaper)''')
@@ -34,6 +54,8 @@ picker = replace(picker, 'var target = Config.cfg.wallpaper.toString().replace(/
 start = picker.index("            try {\n                Config.cfg.wallpaper = cleanPath;")
 end = picker.index("\n        }", start)
 picker = picker[:start] + "            root.genesisWallpaperSelected(url);" + picker[end:]
+picker = replace(picker, "color: Qt.alpha(surfaceContainer, 0.4)",
+                 "color: Qt.alpha(surfaceContainer, root.fillOpacity < 0 ? 0.4 : root.fillOpacity)")
 picker = picker.replace('color: "white"', 'color: Colors.cfg.text')
 picker = picker.replace('? "white" : "#a6adc8"', '? Colors.cfg.text : Colors.cfg.textSecondary')
 picker = picker.replace('Colors.cfg.warning || "#F5A97F"', 'Colors.cfg.secondary')
@@ -180,20 +202,74 @@ if "id: genesisAlbumPanel" not in dashboard_text:
             }
 
 """ + dashboard_text[end:]
-write(dashboard, terminal_corners(dashboard_text))
+def overview_surfaces(source):
+    source = re.sub(r"(?m)^    property (?:bool genesisTerminal|bool genesisMinimal|real genesisOpacity): [^\n]+\n", "", source)
+    source = re.sub(r"(?ms)^    function genesisFill[^\n]* \{.*?^    \}\n", "", source)
+    source = terminal_corners(source)
+    source = replace(source, "    property bool genesisTerminal: false", """    property bool genesisTerminal: false
+    property bool genesisMinimal: false
+    property real genesisOpacity: -1
+    function genesisFill(fill: color): color {
+        if (genesisOpacity < 0) return fill;
+        // Preserve the relative strength of tints, such as a 4% text-color wash.
+        return Qt.alpha(fill, fill.a * genesisOpacity);
+    }""")
+    # Radius and color pairs belong to shape backgrounds, so text stays crisp.
+    source = re.sub(r"(?m)^( +radius: root\.genesisTerminal \? 0 : )(?!root\.genesisMinimal)([^\n]+)$",
+                    r"\1root.genesisMinimal ? Math.min(8, width / 2, height / 2) : \2", source)
+    source = re.sub(r"(?m)^( +radius: root\.genesisTerminal[^\n]*\n +color: )(?!root\.genesisFill|root\.genesisOpacity|\{)([^\n]+)$",
+                    r"\1root.genesisFill(\2)", source)
+    # These card surfaces already have upstream alpha. Apply the bar alpha once.
+    source = source.replace("root.genesisFill(root.surface)",
+                            "root.genesisOpacity >= 0 ? root.genesisFill(Colors.cfg.surface) : root.surface")
+    return re.sub(
+        r"(?m)^([ \t]*color: root\.genesisFill\()(.+)\)$",
+        lambda m: m[1] + m[2].replace("Qt.alpha(root.textColor,",
+            "Qt.alpha(root.genesisOpacity >= 0 ? Colors.cfg.surfaceContainer : root.textColor,") + ")",
+        source,
+    )
+
+
+dashboard_text = replace(dashboard_text, "                id: genesisAlbumPanel",
+    "                id: genesisAlbumPanel\n                visible: !root.genesisMinimal")
+dashboard_text = replace(dashboard_text, "            ColumnLayout {\n                id: genesisAlbumPanel", """            GenesisVinyl {
+                visible: root.genesisMinimal
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 210
+                Layout.preferredHeight: 210
+                artwork: root.artUrl
+                playing: root.isPlaying
+                player: root.player
+                accent: root.color1
+                surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)
+            }
+            ColumnLayout {
+                id: genesisAlbumPanel""")
+dashboard_text = replace(dashboard_text,
+    "                Layout.preferredWidth: 210\n                Layout.preferredHeight: 210\n                artwork: root.artUrl",
+    "                Layout.preferredWidth: 230\n                Layout.preferredHeight: 230\n                artwork: root.artUrl")
+dashboard_text = replace(dashboard_text, "                surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)",
+    "                surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)\n"
+    "                labelSurface: root.genesisFill(root.surfaceContainer)\n"
+    "                foreground: root.textBright")
+dashboard_text = replace(dashboard_text, 'import qs.Services', 'import qs.Services\nimport "../../../.."')
+dashboard_text = re.sub(r"(?m)^( +genesisTerminal: root\.genesisTerminal\n)(?! +genesisMinimal:)",
+                        r"\1                    genesisMinimal: root.genesisMinimal\n                    genesisOpacity: root.genesisOpacity\n", dashboard_text)
+write(dashboard, overview_surfaces(dashboard_text))
 
 toggle = control_dir / "DashboardQuickToggle.qml"
 toggle_text = replace(toggle.read_text(), '    signal clicked()',
     '    signal clicked()\n    signal contextRequested()')
 toggle_text = replace(toggle_text, '            hoverEnabled: true',
     '            hoverEnabled: true\n            acceptedButtons: Qt.LeftButton | Qt.RightButton')
-write(toggle, terminal_corners(replace(toggle_text, '            onClicked: {',
+write(toggle, overview_surfaces(replace(toggle_text, '            onClicked: {',
     '            onClicked: mouse => {\n                if (mouse.button === Qt.RightButton) {\n'
     '                    root.contextRequested();\n                    return;\n                }')))
 
 control = control_dir / "ControlPanel.qml"
 control_text = re.sub(
     r"^ +(?:signal genesisSettings\(string page\)|signal genesisToggleNightLight\(\)|"
+    r"genesisMinimal: root.genesisMinimal|genesisOpacity: root.genesisOpacity|"
     r"property bool genesisNightLight: false|nightLightActive: root.genesisNightLight|genesisTerminal: root.genesisTerminal|"
     r"onGenesisSettings: page => root.genesisSettings\(page\)|"
     r"onGenesisToggleNightLight: root.genesisToggleNightLight\(\))\n",
@@ -201,11 +277,64 @@ control_text = re.sub(
 control_text = replace(control_text, '    signal hideMenu()',
     '    signal hideMenu()\n    signal genesisSettings(string page)\n'
     '    signal genesisToggleNightLight()\n    property bool genesisNightLight: false')
-write(control, terminal_corners(replace(control_text, '                DashboardTab {',
+write(control, overview_surfaces(replace(control_text, '                DashboardTab {',
     '                DashboardTab {\n                    genesisTerminal: root.genesisTerminal\n'
+    '                    genesisMinimal: root.genesisMinimal\n'
+    '                    genesisOpacity: root.genesisOpacity\n'
     '                    nightLightActive: root.genesisNightLight\n'
     '                    onGenesisSettings: page => root.genesisSettings(page)\n'
     '                    onGenesisToggleNightLight: root.genesisToggleNightLight()')))
+
+app_launcher = modules / "Launcher/AppLauncher.qml"
+launcher_source = app_launcher.read_text()
+launcher_source = replace(launcher_source, "    property bool isOpen: false", """    property bool isOpen: false
+    property bool genesisFixedRows: false
+    property bool genesisIcons: true
+    property bool genesisOpacityPicker: false
+
+    function genesisSetOpacity(query) {
+        const match = query.trim().match(/^([2-9]|10|[2-9][0-9]|100)%?$/);
+        if (!match) return false;
+        let value = Number(match[1]);
+        if (value <= 10) value *= 10;
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/opacity.sh", String(value)]);
+        hideLauncher();
+        return true;
+    }""")
+launcher_source = replace(launcher_source, "        var q = searchQuery.trim();\n        if (isShellMode)", """        var q = searchQuery.trim();
+        if (genesisOpacityPicker) {
+            return [100, 90, 80, 70, 60, 50, 40, 30, 20].filter(value => {
+                return !q || String(value).startsWith(q.replace(/%$/, ""));
+            }).map(value => ({
+                name: value + "%", id: "opacity-" + value, icon: "", customIcon: true, isCommand: true,
+                execute: () => root.genesisSetOpacity(String(value))
+            }));
+        }
+        if (isShellMode)""")
+launcher_source = launcher_source.replace("Math.min(filteredApps.length, maxVisible) * itemH",
+    "(genesisFixedRows ? maxVisible : Math.min(filteredApps.length, maxVisible)) * itemH")
+launcher_source = launcher_source.replace("Math.min(root.filteredApps.length, root.maxVisible) * root.itemH",
+    "(root.genesisFixedRows ? root.maxVisible : Math.min(root.filteredApps.length, root.maxVisible)) * root.itemH")
+launcher_source = replace(launcher_source, 'root.isSearching ? "" : "Search apps…"',
+    'root.isSearching ? "" : (root.genesisOpacityPicker ? "Window opacity · Type 2–10" : "Search apps…")')
+launcher_source = replace(launcher_source, "                                    if (root.gridMode) {\n                                        if (root.allApps.length",
+    "                                    if (root.genesisOpacityPicker && root.genesisSetOpacity(root.searchQuery)) {\n"
+    "                                        event.accepted = true;\n                                        return;\n"
+    "                                    }\n                                    if (root.gridMode) {\n                                        if (root.allApps.length")
+launcher_source = replace(launcher_source, "                                width: Math.round(36 * uiScale)\n                                height:",
+    "                                visible: root.genesisIcons\n                                width: Math.round(36 * uiScale)\n                                height:")
+launcher_source = replace(launcher_source, "                                    id: tileAppIcon",
+    "                                    id: tileAppIcon\n                                    visible: root.genesisIcons")
+launcher_source = replace(launcher_source, "                        id: gridToggleBtn",
+    "                        id: gridToggleBtn\n                        enabled: !root.genesisOpacityPicker")
+launcher_source = launcher_source.replace(
+    "event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)",
+    "!root.genesisOpacityPicker && event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)")
+launcher_source = replace(launcher_source, "    property real uiScale: 1.1",
+    '    property real uiScale: 1.1\n    property string genesisFontFamily: "Monocraft"')
+launcher_source = re.sub(r'(?m)(family: )"(?:Google Sans|Monocraft)"',
+                         r"\1root.genesisFontFamily", launcher_source)
+write(app_launcher, launcher_source)
 
 notifications = modules / "Bar/Menus/ControlPanel/NotificationsTab.qml"
 write(notifications, replace(notifications.read_text(),

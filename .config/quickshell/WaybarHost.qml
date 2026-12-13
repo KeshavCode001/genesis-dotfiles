@@ -8,6 +8,9 @@ Scope {
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
     property bool islandMode: false
     property string desktopBar: "waybar"
+    property string terminalDesktopBar: "waybar"
+    readonly property string activeBar: terminalBar ? terminalDesktopBar : desktopBar
+    readonly property bool usingIsland: islandMode && !terminalBar
     readonly property bool terminalBar: Theme.themeType === "terminal"
     property bool desktopBarLoaded: false
     property bool hidden: false
@@ -41,10 +44,17 @@ Scope {
         onLoadFailed: root.desktopBarLoaded = true
     }
 
+    FileView {
+        id: terminalBarFile
+        path: root.configHome + "/quickshell/state/terminal-desktop-bar"
+        printErrors: false
+        onLoaded: root.terminalDesktopBar = text().trim() === "43pr" ? "43pr" : "waybar"
+    }
+
     LazyLoader {
         id: nativeBar
-        active: root.loaded && root.desktopBarLoaded && root.desktopBar === "43pr"
-                && !root.terminalBar && !root.islandMode && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
+        active: root.loaded && root.desktopBarLoaded && root.activeBar === "43pr"
+                && !root.usingIsland && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
         Scope {
             Bar { edge: "top" }
             Bar { edge: "right" }
@@ -55,7 +65,7 @@ Scope {
 
     Process {
         id: barProcess
-        running: root.loaded && root.desktopBarLoaded && (root.terminalBar || (root.desktopBar === "waybar" && !root.islandMode))
+        running: root.loaded && root.desktopBarLoaded && root.activeBar === "waybar" && !root.usingIsland
                  && !root.hidden && !Theme.terminalDesktopActive
         command: ["python3", root.configHome + "/waybar/configure.py", "run"]
         stderr: SplitParser { onRead: line => console.warn(line) }
@@ -63,7 +73,7 @@ Scope {
 
     LazyLoader {
         id: pocketLoader
-        active: root.loaded && root.islandMode && !root.terminalBar && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
+        active: root.loaded && root.usingIsland && !root.hidden && !Theme.terminalDesktopActive && !barProcess.running
         Pocket.PocketIsland { notificationSource: root.notificationSource }
     }
 
@@ -74,18 +84,27 @@ Scope {
         }
         function swap(): void {
             if (!root.loaded) return;
+            if (root.terminalBar) {
+                selectDesktopBar(root.terminalDesktopBar === "43pr" ? "waybar" : "43pr");
+                return;
+            }
             root.islandMode = !root.islandMode;
             root.hidden = false;
             modeFile.setText(root.islandMode ? "island\n" : root.desktopBar + "\n");
         }
         function mode(): string {
-            return root.islandMode ? "island" : root.desktopBar;
+            return root.usingIsland ? "island" : root.activeBar;
         }
         function selectDesktopBar(choice: string): void {
             if (!root.loaded || !root.desktopBarLoaded || !["waybar", "43pr"].includes(choice)) return;
+            root.hidden = false;
+            if (root.terminalBar) {
+                root.terminalDesktopBar = choice;
+                terminalBarFile.setText(choice + "\n");
+                return;
+            }
             root.desktopBar = choice;
             root.islandMode = false;
-            root.hidden = false;
             desktopBarFile.setText(choice + "\n");
             modeFile.setText(choice + "\n");
         }

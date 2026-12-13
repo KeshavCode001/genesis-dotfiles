@@ -1,0 +1,38 @@
+{
+  "minimal": {
+    "x1": 0.22,
+    "y1": 0.7,
+    "x2": 0.14,
+    "y2": 1,
+    "windowsInSpeed": 5,
+    "windowsInStyle": "slide",
+    "windowsOutSpeed": 5,
+    "windowsOutStyle": "slide",
+    "windowsMoveSpeed": 5,
+    "workspacesSpeed": 6,
+    "workspacesStyle": "slidefadevert",
+    "fadeInSpeed": 4,
+    "fadeOutSpeed": 4,
+    "fadeSwitchSpeed": 4,
+    "fadePopupsSpeed": 4,
+    "borderSpeed": 5
+  },
+  "sekai": {
+    "x1": 0.22,
+    "y1": 0.7,
+    "x2": 0.14,
+    "y2": 1,
+    "windowsInSpeed": 5,
+    "windowsInStyle": "slide",
+    "windowsOutSpeed": 5,
+    "windowsOutStyle": "slide",
+    "windowsMoveSpeed": 5,
+    "workspacesSpeed": 6,
+    "workspacesStyle": "slidefadevert",
+    "fadeInSpeed": 4,
+    "fadeOutSpeed": 4,
+    "fadeSwitchSpeed": 4,
+    "fadePopupsSpeed": 4,
+    "borderSpeed": 5
+  }
+}

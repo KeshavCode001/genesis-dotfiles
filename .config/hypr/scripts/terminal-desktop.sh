@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export PATH="$HOME/.local/bin:$PATH"
 
 style=$(qs ipc call theme themeTypeName 2>/dev/null || true)
 if [[ "$style" == minimal || "$style" == sekai ]]; then

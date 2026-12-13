@@ -57,6 +57,12 @@ ScrollView {
                 onPicked: value => page.dockState?.setOption("labels", value === "on")
             }
             BarPage.BarChoice {
+                label: "ICON COLORS"
+                options: ["original", "matugen"]
+                current: page.dockState?.options.tintIcons ? "matugen" : "original"
+                onPicked: value => page.dockState?.setOption("tintIcons", value === "matugen")
+            }
+            BarPage.BarChoice {
                 label: "OPACITY"
                 options: ["follow", "custom"]
                 current: (page.dockState?.options.opacity ?? -1) < 0 ? "follow" : "custom"

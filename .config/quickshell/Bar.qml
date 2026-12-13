@@ -226,12 +226,13 @@ Scope {
     function save() { saveTimer.restart(); }
     function resetSettings() { for (const k in defaults) cfg[k] = defaults[k]; }
     readonly property bool modified: Object.keys(defaults).some(k => cfg[k] !== defaults[k])
+    readonly property bool terminalStyle: Theme.themeType === "terminal"
     readonly property bool vertical: root.edge === "left" || root.edge === "right"
     readonly property bool strip: cfg.style === "strip"; readonly property bool islands: cfg.style === "islands"
     readonly property bool joined: cfg.style === "joined" || cfg.style === "strip"
-    readonly property bool stripSplit: strip && (cfg.stripDivide === "sections" || cfg.stripDivide === "wings")
+    readonly property bool stripSplit: !terminalStyle && strip && (cfg.stripDivide === "sections" || cfg.stripDivide === "wings")
     readonly property bool stripSections: stripSplit
-    readonly property bool shaped: strip && (cfg.stripCorner !== "square" || stripSplit)
+    readonly property bool shaped: !terminalStyle && strip && (cfg.stripCorner !== "square" || stripSplit)
     readonly property real bs: cfg.barScale
 
     // screen frame + strip tabs live in ScreenFrame.qml
@@ -256,8 +257,9 @@ Scope {
 
     readonly property int wsBoxPx: Math.max(3, Math.round(cfg.wsDot * bs))
     readonly property int wsGapPx: Math.round(cfg.wsGap * bs)
-    readonly property real barRadius: strip ? 0 : cfg.radius
-    readonly property color bgColor: Qt.alpha(Qt.tint(Qt.alpha(Theme.bg, 1), Qt.alpha(Theme.accentSolid, 0.18)), cfg.bgOpacity)
+    readonly property real barRadius: strip ? 0 : Theme.panelRadius
+    readonly property color bgColor: terminalStyle ? Qt.alpha("#080808", Theme.barOpacity)
+        : Qt.alpha(Qt.tint(Qt.alpha(Theme.bg, 1), Qt.alpha(Theme.accentSolid, 0.18)), Theme.barOpacity)
     readonly property color borderColor: Qt.alpha(IconTune.color("*", "ringArc"), cfg.borderOpacity)
     readonly property real borderPx: cfg.border ? (cfg.borderWidth > 0 ? cfg.borderWidth : defaults.borderWidth) : 0
     function s(n) { return Math.round(n * cfg.scale * cfg.barScale); }
@@ -1056,7 +1058,7 @@ Scope {
                 implicitWidth: tcol.implicitWidth + Math.round(20 * k)
                 implicitHeight: tcol.implicitHeight + Math.round(14 * k); color: "transparent"; visible: true
                 Rectangle {
-                    anchors.fill: parent; radius: Math.min(cfg.radius, height / 2); color: root.bgColor
+                    anchors.fill: parent; radius: Math.min(root.barRadius, height / 2); color: root.bgColor
                     border.width: cfg.tooltipBorder ? root.borderPx : 0; border.color: root.borderColor
                     Column {
                         id: tcol; anchors.centerIn: parent; spacing: Math.round(3 * k)
@@ -1504,7 +1506,7 @@ Scope {
                 anchors.verticalCenterOffset: -Math.round(root.sz.icon / 2) + 1
                 width: Math.max(height, badgeText.implicitWidth + 6)
                 height: Math.max(11, badgeText.implicitHeight + 1); radius: height / 2
-                color: Qt.alpha(Qt.tint(Qt.alpha(Theme.bg, 1), Qt.alpha(Theme.accentSolid, 0.18)), cfg.bgOpacity)
+                color: Qt.alpha(Qt.tint(Qt.alpha(Theme.bg, 1), Qt.alpha(Theme.accentSolid, 0.18)), Theme.barOpacity)
                 Text {
                     id: badgeText; anchors.centerIn: parent; text: root.notifCount > 9 ? "9+" : root.notifCount
                     color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Math.max(8, root.s(8))
@@ -1933,7 +1935,7 @@ Component {
                         anchors.fill: parent
                         implicitWidth: root.vertical ? arrow.width : grid.implicitWidth + 12
                         implicitHeight: root.vertical ? grid.implicitHeight + 12 : arrow.height
-                        radius: Math.min(cfg.radius, Math.min(width, height) / 2); color: root.bgColor
+                        radius: Math.min(root.barRadius, Math.min(width, height) / 2); color: root.bgColor
                         border.width: root.borderPx; border.color: root.borderColor
                         GridLayout {
                             id: grid; anchors.centerIn: parent
@@ -2225,7 +2227,7 @@ Component {
                 }
                 Loader {
                     anchors.fill: parent
-                    active: root.strip && !root.stripSplit && cfg.stripCorner !== "square"
+                    active: root.shaped && !root.stripSplit
                     visible: active
                     sourceComponent: ScreenFrame.Tab { geo: root.fg }
                 }

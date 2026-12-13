@@ -3,11 +3,13 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import "../"
+import "." as Local
 
 ScrollView {
     id: page
     signal closeRequested()
     property string section: "Wallpaper"
+    property string selectedGroup: ""
     property string transition: "outer"
     readonly property string home: Quickshell.env("HOME")
     readonly property var options: ({
@@ -18,10 +20,11 @@ ScrollView {
         ],
         "Lock Screen": [
             ["Lock with Nebula", ["qs", "-n", "-p", home + "/.config/quickshell/nebulalock"]],
-            ["Open lock screen configuration", ["xdg-open", home + "/.config/quickshell/nebulalock"]]
+            ["Lock with Hyprlock", ["hyprlock"]]
         ],
-        "Control Center": [["Open sidebar", ["qs", "ipc", "call", "sidepanel", "open"]]],
-        "Notifications": [["Open notification center", ["qs", "ipc", "call", "notifications", "open"]]],
+        "Control Center": [["Customize sidebar", ["qs", "ipc", "call", "sidepanel", "settings"]]],
+        "Notifications": [["Open notification center", ["qs", "ipc", "call", "notifications", "open"]],
+                          ["Toggle Do Not Disturb", ["qs", "ipc", "call", "notifications", "dnd"]]],
         "OSD": [["Configure volume and media indicators", ["qs", "ipc", "call", "mediaosd", "settings"]]],
         "Screenshot": [
             ["Configure screenshot overlay", ["qs", "ipc", "call", "screenshot", "settings"]],
@@ -29,21 +32,39 @@ ScrollView {
         ],
         "Shell": [["Open TermOS desktop", ["bash", home + "/.config/hypr/scripts/terminal-desktop.sh"]]],
         "Privacy & Security": [["Open lock screen settings", ["qs", "ipc", "call", "settings", "section", "Lock Screen"]]],
-        "Services": [["List user services", ["kitty", "--hold", "systemctl", "--user", "list-units", "--type=service"]]],
+        "Services": [["List user services", ["kitty", "--hold", "systemctl", "--user", "list-units", "--type=service"]],
+                     ["Open Settings Health", ["qs", "ipc", "call", "settings", "section", "Settings Health"]]],
         "Location": [["Show system time zone", ["kitty", "--hold", "timedatectl", "status"]]],
         "Calendar": [["Open calendar", ["qs", "ipc", "call", "barpopups", "calendar"]]],
         "Power": [["Configure power menu", ["qs", "ipc", "call", "powermenu", "settings"]]],
-        "Hooks": [["Open Matugen target configuration", ["xdg-open", home + "/.config/43pr/targets.toml"]]],
+        "Hooks": [["Reapply desktop theme", ["python3", home + "/.config/43pr/bin/theme.py", "apply"]]],
         "Advanced": [
-            ["Shell and component settings", ["xdg-open", home + "/.config/quickshell/state"]],
-            ["Hyprland rules and shortcuts", ["xdg-open", home + "/.config/hypr"]],
-            ["Waybar layout and styles", ["xdg-open", home + "/.config/waybar"]],
-            ["Rofi applications override", ["python3", home + "/.config/rofi/settings.py", "--edit-advanced"]],
-            ["Matugen templates and presets", ["xdg-open", home + "/.config/43pr"]],
-            ["VS Code user settings", ["xdg-open", home + "/.config/Code/User"]],
             ["Browser theme and extensions", ["vivaldi", "vivaldi://extensions"]]
         ]
     })
+    readonly property var files: ({
+        "Wallpaper": { "Wallpaper preferences": "quickshell/hyprquickpaper/settings.json" },
+        "Control Center": { "Sidebar layout and controls": "quickshell/state/sidepanel-state.json" },
+        "Notifications": { "Notification behavior": "quickshell/state/sidepanel-state.json" },
+        "OSD": { "Media and volume overlays": "quickshell/state/mediaosd-state.json",
+                 "Bar indicators": "quickshell/state/bar-state.json" },
+        "Screenshot": { "Screenshot overlay": "quickshell/state/screenshotosd-state.json" },
+        "Shell": { "Shell behavior": "quickshell/state/hub.json",
+                   "Performance and appearance": "quickshell/state/performance.json" },
+        "Location": { "Weather city and units": "quickshell/state/bar-state.json" },
+        "Calendar": { "Calendar and sidebar behavior": "quickshell/state/sidepanel-state.json" },
+        "Power": { "Power menu appearance and actions": "quickshell/state/powermenu-state.json" },
+        "Advanced": { "Shell": "quickshell/state/hub.json",
+                      "Appearance and performance": "quickshell/state/performance.json",
+                      "Display": "quickshell/state/display.json",
+                      "Input devices": "quickshell/state/devices.json",
+                      "Dock": "quickshell/state/dock.json",
+                      "Waybar": "quickshell/state/waybar.json",
+                      "Native bar": "quickshell/state/bar-state.json",
+                      "Sidebar": "quickshell/state/sidepanel-state.json" }
+    })
+    readonly property var sectionFiles: files[section] ?? ({})
+    readonly property string config: home + "/.config/"
     FileView {
         path: page.home + "/.config/quickshell/hyprquickpaper/settings.json"
         watchChanges: true
@@ -60,7 +81,7 @@ ScrollView {
         BarPage.Card {
             BarPage.BarChoice {
                 visible: page.section === "Wallpaper"
-                label: "WALLPAPER TRANSITION"
+                label: "Wallpaper transition"
                 options: ["none", "fade", "grow", "outer", "wipe", "wave"]
                 current: page.transition
                 onPicked: value => Quickshell.execDetached(["bash",
@@ -75,6 +96,33 @@ ScrollView {
                     onClicked: {
                         if (page.section !== "Privacy & Security") page.closeRequested()
                         Quickshell.execDetached(modelData[1])
+                    }
+                }
+            }
+        }
+        BarPage.Card {
+            visible: filePicker.options.length > 0
+            BarPage.BarChoice {
+                id: filePicker
+                label: "SETTINGS GROUP"
+                options: Object.keys(page.sectionFiles)
+                current: options.includes(page.selectedGroup) ? page.selectedGroup : (options[0] ?? "")
+                onPicked: name => page.selectedGroup = name
+            }
+            Loader {
+                id: configEditor
+                width: parent.width
+                active: filePicker.current !== ""
+                sourceComponent: Local.SettingsFileEditor {
+                    path: page.config + (page.sectionFiles[filePicker.current] ?? "")
+                }
+                Connections {
+                    target: filePicker
+                    function onCurrentChanged() {
+                        if (configEditor.active) {
+                            configEditor.active = false;
+                            configEditor.active = Qt.binding(() => filePicker.current !== "");
+                        }
                     }
                 }
             }

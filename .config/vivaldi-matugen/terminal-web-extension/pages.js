@@ -1,26 +1,15 @@
-let active = false;
-DarkReader.setFetchMethod(url => fetch(url, {mode: "cors", credentials: "same-origin"}));
+let pending = false;
 
 async function refresh() {
+    if (pending) return;
+    pending = true;
     try {
-        const palette = await requestMatugenPalette("matugen-palette");
-        if (!palette) return;
-        const next = palette.mode === "terminal";
-        if (next === active) return;
-        if (next) {
-            DarkReader.enable({
-                darkSchemeBackgroundColor: "#101010",
-                darkSchemeTextColor: "#eeeeee",
-                selectionColor: "#606060",
-                grayscale: 100,
-            }, {ignoreImageAnalysis: ["*"]});
-        } else {
-            DarkReader.disable();
-        }
-        active = next;
-        document.documentElement.toggleAttribute("data-genesis-terminal", active);
+        const palette = await chrome.runtime.sendMessage("matugen-palette");
+        document.documentElement.toggleAttribute("data-genesis-terminal", palette?.mode === "terminal");
     } catch {
-        // The browser may invalidate this tab's content script during an extension reload.
+        document.documentElement.removeAttribute("data-genesis-terminal");
+    } finally {
+        pending = false;
     }
 }
 

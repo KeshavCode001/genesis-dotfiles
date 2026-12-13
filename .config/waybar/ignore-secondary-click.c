@@ -7,6 +7,15 @@ enum { MAX_BAR_COUNT = 64 };
 typedef struct {
     GtkWidget *canvas;
     GtkWidget *stack;
+    GtkWidget *art;
+    GtkWidget *capture_time;
+    GtkWidget *capture_action;
+    GSubprocess *status;
+    guint status_timer;
+    char *art_path;
+    gboolean capture_view;
+    gboolean capture_active;
+    int capture_pid;
     GSubprocess *cava;
     GDataInputStream *input;
     float levels[MAX_BAR_COUNT];
@@ -46,7 +55,14 @@ static void stop_audio(Visualizer *visualizer)
 static void destroy_visualizer(GtkWidget *widget, gpointer data)
 {
     (void)widget;
-    stop_audio(data);
+    Visualizer *visualizer = data;
+    stop_audio(visualizer);
+    if (visualizer->status_timer)
+        g_source_remove(visualizer->status_timer);
+    if (visualizer->status)
+        g_subprocess_force_exit(visualizer->status);
+    g_clear_object(&visualizer->status);
+    g_clear_pointer(&visualizer->art_path, g_free);
 }
 
 static void read_audio(GObject *source, GAsyncResult *result, gpointer data)
@@ -67,6 +83,89 @@ static void read_audio(GObject *source, GAsyncResult *result, gpointer data)
         }
     }
     g_object_unref(revealer);
+}
+
+static void show_capture_widgets(GtkWidget *revealer)
+{
+    Visualizer *v = g_object_get_data(G_OBJECT(revealer), "genesis-visualizer");
+    gtk_widget_set_visible(v->art, !v->capture_view && v->art_path && *v->art_path);
+    gtk_widget_set_visible(v->capture_time, v->capture_view);
+    gtk_widget_set_visible(v->capture_action, v->capture_view);
+}
+
+static void read_workspace_status(GObject *source, GAsyncResult *result, gpointer data)
+{
+    GtkWidget *revealer = data;
+    Visualizer *v = g_object_get_data(G_OBJECT(revealer), "genesis-visualizer");
+    g_autofree char *output = NULL;
+    gboolean ok = g_subprocess_communicate_utf8_finish(G_SUBPROCESS(source), result, &output, NULL, NULL);
+    if (G_SUBPROCESS(source) != v->status) {
+        g_object_unref(revealer);
+        return;
+    }
+    g_clear_object(&v->status);
+    if (ok && output) {
+        output[strcspn(output, "\r\n")] = '\0';
+        g_auto(GStrv) fields = g_strsplit(output, "\t", 4);
+        if (g_strv_length(fields) == 4) {
+            v->capture_active = *fields[0] != '\0';
+            v->capture_pid = CLAMP(g_ascii_strtoll(fields[2], NULL, 10), 0, G_MAXINT);
+            if (v->capture_active) {
+                int seconds = CLAMP(g_ascii_strtoll(fields[1], NULL, 10), 0, G_MAXINT);
+                g_autofree char *label = seconds >= 3600
+                    ? g_strdup_printf("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+                    : g_strdup_printf("%02d:%02d", seconds / 60, seconds % 60);
+                gtk_label_set_text(GTK_LABEL(v->capture_time), label);
+                gtk_widget_set_tooltip_text(v->capture_time,
+                    g_str_equal(fields[0], "stream") ? "Streaming" : "Recording");
+            }
+            gtk_button_set_label(GTK_BUTTON(v->capture_action), v->capture_active ? "■" : "●");
+            gtk_widget_set_sensitive(v->capture_action, !v->capture_active || v->capture_pid);
+            gtk_widget_set_tooltip_text(v->capture_action, v->capture_active
+                ? (v->capture_pid ? "Stop capture" : "Stop capture in the recording or streaming app")
+                : "Start a new recording");
+            if (g_strcmp0(fields[3], v->art_path) != 0) {
+                g_free(v->art_path);
+                v->art_path = g_strdup(fields[3]);
+                g_autoptr(GdkPixbuf) cover = *v->art_path
+                    ? gdk_pixbuf_new_from_file_at_scale(v->art_path, 20, 20, TRUE, NULL) : NULL;
+                gtk_image_set_from_pixbuf(GTK_IMAGE(v->art), cover);
+                if (!cover)
+                    g_clear_pointer(&v->art_path, g_free);
+            }
+            show_capture_widgets(revealer);
+        }
+    }
+    g_object_unref(revealer);
+}
+
+static gboolean poll_workspace_status(gpointer data)
+{
+    GtkWidget *revealer = data;
+    Visualizer *v = g_object_get_data(G_OBJECT(revealer), "genesis-visualizer");
+    if (!v->status) {
+        g_autofree char *path = g_build_filename(g_get_user_config_dir(), "waybar", "workspace-media.py", NULL);
+        v->status = g_subprocess_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_SILENCE,
+                                    NULL, "python3", path, NULL);
+        if (v->status)
+            g_subprocess_communicate_utf8_async(v->status, NULL, NULL, read_workspace_status, g_object_ref(revealer));
+    }
+    return G_SOURCE_CONTINUE;
+}
+
+static void capture_action(GtkButton *button, gpointer data)
+{
+    Visualizer *v = data;
+    if (v->capture_active && !v->capture_pid)
+        return;
+    g_autofree char *script = g_build_filename(g_get_user_config_dir(), "hypr", "scripts", "screen-record.sh", NULL);
+    g_autofree char *helper = g_build_filename(g_get_user_config_dir(), "waybar", "workspace-media.py", NULL);
+    g_autofree char *pid = g_strdup_printf("%d", v->capture_pid);
+    g_autoptr(GSubprocess) command = v->capture_active
+        ? g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, NULL, "python3", helper, "--stop", pid, NULL)
+        : g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, NULL, "bash", script, "start", NULL);
+    if (command)
+        gtk_widget_set_sensitive(GTK_WIDGET(button), FALSE);
 }
 
 static gboolean toggle_visualizer(GtkWidget *workspace)
@@ -95,13 +194,24 @@ static gboolean toggle_visualizer(GtkWidget *workspace)
         gtk_stack_add_named(GTK_STACK(stack), workspace, "workspaces");
         g_object_unref(workspace);
 
-        revealer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+        revealer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
         Visualizer *visualizer = g_new0(Visualizer, 1);
         visualizer->stack = stack;
         visualizer->canvas = gtk_drawing_area_new();
         gtk_widget_set_name(visualizer->canvas, "genesis-workspace-visualizer");
         gtk_widget_set_size_request(visualizer->canvas, 18, 18);
+        visualizer->art = gtk_image_new();
+        visualizer->capture_time = gtk_label_new("00:00");
+        visualizer->capture_action = gtk_button_new_with_label("■");
+        gtk_widget_set_name(visualizer->capture_action, "genesis-capture-action");
+        gtk_widget_set_no_show_all(visualizer->art, TRUE);
+        gtk_widget_set_no_show_all(visualizer->capture_time, TRUE);
+        gtk_widget_set_no_show_all(visualizer->capture_action, TRUE);
+        gtk_box_pack_start(GTK_BOX(revealer), visualizer->art, FALSE, FALSE, 0);
         gtk_box_pack_start(GTK_BOX(revealer), visualizer->canvas, TRUE, TRUE, 0);
+        gtk_box_pack_start(GTK_BOX(revealer), visualizer->capture_time, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(revealer), visualizer->capture_action, FALSE, FALSE, 0);
+        g_signal_connect(visualizer->capture_action, "clicked", G_CALLBACK(capture_action), visualizer);
         gtk_stack_add_named(GTK_STACK(stack), revealer, "visualizer");
         g_object_set_data_full(G_OBJECT(revealer), "genesis-visualizer", visualizer, g_free);
         g_object_set_data(G_OBJECT(workspace), "genesis-revealer", revealer);
@@ -122,8 +232,15 @@ static gboolean toggle_visualizer(GtkWidget *workspace)
         return TRUE;
     GtkStack *stack = GTK_STACK(visualizer->stack);
     if (gtk_stack_get_visible_child(stack) == revealer) {
+        if (!visualizer->capture_view && visualizer->capture_active) {
+            visualizer->capture_view = TRUE;
+            show_capture_widgets(revealer);
+            return TRUE;
+        }
         gtk_stack_set_visible_child(stack, workspace);
         stop_audio(visualizer);
+        g_source_remove(visualizer->status_timer);
+        visualizer->status_timer = 0;
     } else {
         g_autofree char *directory = g_build_filename(g_get_user_cache_dir(), "43pr", "waybar", NULL);
         g_autofree char *ui_path = g_build_filename(directory, "visualizer-ui.ini", NULL);
@@ -157,6 +274,11 @@ static gboolean toggle_visualizer(GtkWidget *workspace)
         memset(visualizer->levels, 0, sizeof visualizer->levels);
         visualizer->input = g_data_input_stream_new(g_subprocess_get_stdout_pipe(visualizer->cava));
         g_data_input_stream_read_line_async(visualizer->input, G_PRIORITY_DEFAULT, NULL, read_audio, g_object_ref(revealer));
+        visualizer->capture_view = FALSE;
+        visualizer->capture_active = FALSE;
+        show_capture_widgets(revealer);
+        poll_workspace_status(revealer);
+        visualizer->status_timer = g_timeout_add(1000, poll_workspace_status, revealer);
         gtk_stack_set_transition_type(stack, visualizer->slide);
         gtk_stack_set_visible_child(stack, revealer);
     }

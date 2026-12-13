@@ -23,6 +23,11 @@ ScrollView {
         status = "";
     }
 
+    Connections {
+        target: Theme
+        function onThemeTypeChanged() { load.running = true }
+    }
+
     Process {
         id: load
         running: true
@@ -79,6 +84,10 @@ ScrollView {
 
         BarPage.Card {
             BarPage.GroupLabel { text: "PLACEMENT" }
+            BarPage.Note {
+                text: Theme.themeType === "terminal" ? "Terminal launcher"
+                    : Theme.themeType === "sekai" ? "Sekai Pop launcher" : "Minimal launcher"
+            }
             BarPage.Cols {
                 cols: 3
                 Repeater {

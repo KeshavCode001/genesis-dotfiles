@@ -4,6 +4,7 @@ import qs.Asura
 
 Button {
     id: control
+    property real fillOpacity: -1
     property bool selected: false
     required property int cornerRadius
     font.family: "Monocraft"
@@ -19,8 +20,9 @@ Button {
     }
     background: Rectangle {
         radius: control.cornerRadius
-        color: control.selected ? Colors.cfg.primary
+        readonly property color fill: control.selected ? Colors.cfg.primary
             : control.hovered ? Colors.cfg.surfaceContainerHigh : Colors.cfg.surfaceContainer
+        color: control.fillOpacity < 0 ? fill : Qt.alpha(fill, control.fillOpacity)
         border.width: 1
         border.color: Qt.alpha(Colors.cfg.primary, control.activeFocus ? 1 : 0.35)
     }

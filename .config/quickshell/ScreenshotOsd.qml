@@ -1,3 +1,4 @@
+import "OsdOptions.js" as OsdOptions
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -25,17 +26,7 @@ Scope {
 
     // ---- settings (right-click the OSD, or `qs ipc call screenshot settings`) ----
     // radius and imageRadius share the same default on purpose.
-    readonly property var numSpec: ({
-        osdWidth:    { min: 240,  max: 600,  def: 320,  step: 10,  unit: " px" },
-        osdHeight:   { min: 56,   max: 200,  def: 84,   step: 2,   unit: " px" },
-        radius:      { min: 0,    max: 100,  def: 20,   step: 1,   unit: " px" },
-        thumbSize:   { min: 24,   max: 150,  def: 60,   step: 2,   unit: " px" },
-        imageRadius: { min: 0,    max: 75,   def: 20,   step: 1,   unit: " px" },
-        textSize:    { min: 9,    max: 28,   def: 13,   step: 1,   unit: " px" },
-        bgOpacity:   { min: 0,    max: 100,  def: 80,   step: 5,   unit: " %" },
-        showMs:      { min: 1000, max: 8000, def: 2200, step: 200, unit: " ms" },
-        animMs:      { min: 0,    max: 500,  def: 150,  step: 25,  unit: " ms" }
-    })
+    readonly property var numSpec: OsdOptions.screenshot()
     readonly property var numKeys: Object.keys(numSpec)
 
     readonly property var boolDefaults: ({

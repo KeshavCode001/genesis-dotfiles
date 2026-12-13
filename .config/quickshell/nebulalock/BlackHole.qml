@@ -74,26 +74,46 @@ Item {
             readonly property real mix: unit - Math.floor(unit)
             readonly property real level: root.levels.length === 10 ? root.levels[low] * (1 - mix) + root.levels[(low + 1) % 10] * mix : 0
 
-            width: 3 + 2.5 * root.pulse + 4 * level
+            readonly property real depth: Math.sin(angle)
+            readonly property real perspective: 1 / (1 - depth * Theme.lock.depthScale)
+            readonly property real orbit: ring * root.radius * perspective * (1 + Theme.lock.pulseGain * root.pulse + 0.25 * level)
+            readonly property real planeX: Math.cos(angle) * orbit
+            readonly property real planeY: depth * orbit * Theme.lock.ringTilt
+
+            width: (3 + 2.5 * root.pulse + 4 * level) * perspective
             height: width
             radius: width / 2
-            x: root.width / 2 + Math.cos(angle) * ring * root.radius * (1 + Theme.lock.pulseGain * root.pulse + 0.25 * level) - width / 2
-            y: root.height / 2 + Math.sin(angle) * ring * root.radius * (1 + Theme.lock.pulseGain * root.pulse + 0.25 * level) * Theme.lock.ringTilt - width / 2
-            z: index % 3 === 0 ? 2 : 0
+            x: root.width / 2 + planeX * 0.951 + planeY * 0.309 - width / 2
+            y: root.height / 2 - planeX * 0.309 + planeY * 0.951 - height / 2
+            z: depth >= 0 ? 2 : 0
             color: index % 3 === 0 ? Colors.tertiary : Colors.primary
-            opacity: 0.75 + 0.25 * level
+            opacity: Math.min(1, 0.65 + depth * Theme.lock.depthOpacity / 2 + 0.2 * level)
         }
     }
 
-    Rectangle {
-        anchors.centerIn: parent
-        width: root.width
-        height: width
-        radius: width / 2
-        color: Colors.glass
-        border.width: 2
-        border.color: Qt.alpha(Colors.inversePrimary, 0.75)
+    Shape {
+        id: sphere
+        anchors.fill: parent
         z: 1
+
+        ShapePath {
+            strokeWidth: Math.max(1, root.width * 0.007)
+            strokeColor: Qt.alpha(Colors.primary, 0.56)
+            fillGradient: RadialGradient {
+                centerX: root.radius * 0.72
+                centerY: root.radius * 0.58
+                centerRadius: root.radius * 1.48
+                focalX: root.radius * 0.60
+                focalY: root.radius * 0.46
+                GradientStop { position: 0; color: Qt.tint(Theme.lock.space, Qt.alpha(Colors.primary, 0.43)) }
+                GradientStop { position: 0.42; color: Qt.tint(Theme.lock.space, Qt.alpha(Colors.primary, 0.16)) }
+                GradientStop { position: 0.82; color: Theme.lock.space }
+                GradientStop { position: 1; color: Qt.tint(Theme.lock.space, Qt.alpha(Colors.tertiary, 0.28)) }
+            }
+            PathSvg {
+                path: `M 0 ${root.radius} A ${root.radius} ${root.radius} 0 1 0 ${root.width} ${root.radius} A ${root.radius} ${root.radius} 0 1 0 0 ${root.radius} Z`
+            }
+        }
     }
 
     Text {

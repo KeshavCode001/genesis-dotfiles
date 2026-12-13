@@ -31,7 +31,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("nm-applet")
 	hl.exec_cmd("wl-paste --type text --watch cliphist store")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store")
-	hl.exec_cmd("awww-daemon")
+	hl.exec_cmd("awww-daemon --no-cache")
 	hl.exec_cmd("~/.config/hypr/scripts/wallpaper-restore.sh")
 	hl.exec_cmd("~/.config/hypr/scripts/live-wallpaper-pause.sh")
 	hl.exec_cmd(

@@ -175,6 +175,7 @@ bind(mainMod .. " + " .. lock_key,          hl.dsp.exec_cmd('qs -n -p "$HOME/.co
 bind(mainMod .. " + " .. power_key,         hl.dsp.exec_cmd("qs ipc call powermenu toggle"))
 bind(mainMod .. " + CTRL + Space", actions)
 bind(mainMod .. " + " .. settings_key,      hl.dsp.exec_cmd("qs ipc call settings toggle"))
+bind(mainMod .. " + CTRL + Tab", hl.dsp.exec_cmd('qs ipc call settings section "Workspace Overview"'))
 bind(mainMod .. " + " .. cheat_sheet_key,   hl.dsp.exec_cmd("qs ipc call cheatsheet toggle"))
 bind(mainMod .. " + " .. wallpapers_key,    hl.dsp.exec_cmd("~/.config/hypr/scripts/wallpaper-picker.sh"))
 bind(mainMod .. " + " .. colorpicker_key, hl.dsp.exec_cmd("qs ipc call colorpicker toggle"))
@@ -253,20 +254,8 @@ bind(mainMod .. " + " .. float_key, function()
     end
 end)
 
-bind(mainMod .. " + " .. record_key, hl.dsp.exec_cmd([==[bash -c '
-PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/gsr.pid"
-if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
-    kill -INT "$(cat "$PIDFILE")"
-    rm -f "$PIDFILE"
-else
-    DIR="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")"
-    mkdir -p "$DIR"
-    MON="$(hyprctl monitors | awk "/^Monitor/{n=\$2} /focused: yes/{print n}")"
-    gpu-screen-recorder -w "${MON:-screen}" -f 60 -a default_output -o "$DIR/$(date +%Y-%m-%d_%H-%M-%S).mp4" &
-    echo $! > "$PIDFILE"
-fi
-']==]))
-
+bind(mainMod .. " + " .. record_key,
+    hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/screen-record.sh toggle"))
 
 local canvasScript = "python3 " .. home .. "/.config/hypr/scripts/canvas.py "
 bind(mainMod .. " + Z", hl.dsp.exec_cmd(canvasScript .. "toggle"))

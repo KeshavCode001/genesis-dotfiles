@@ -1,5 +1,3 @@
 #!/bin/sh
 unset NO_COLOR
-patched="$HOME/.local/libexec/genesis-rmpc"
-if [ -x "$patched" ]; then exec "$patched" "$@"; fi
-exec /usr/bin/rmpc "$@"
+exec "$HOME/.local/libexec/genesis-rmpc" "$@"

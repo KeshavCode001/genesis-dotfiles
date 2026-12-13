@@ -15,6 +15,7 @@ case "${1:-start}" in
         [[ -d "$asura" && -d "$serp/quickshell" ]] || exit 1
         python3 "$source_dir/prepare.py" "$asura" "$serp/quickshell"
         sync_qml GenesisKeycap.qml "$asura/GenesisKeycap.qml"
+        sync_qml GenesisVinyl.qml "$asura/GenesisVinyl.qml"
         sync_qml GenesisKeycap.qml "$serp/quickshell/GenesisKeycap.qml"
         sync_qml GenesisDisplaySlider.qml "$asura/GenesisDisplaySlider.qml"
         sync_qml GenesisWallpaperButton.qml "$asura/GenesisWallpaperButton.qml"

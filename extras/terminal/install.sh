@@ -74,3 +74,23 @@ if [[ ! -d "$games/Generals" ]]; then
     mv -- "$work/Generals" "$games/Generals"
 fi
 install -m 755 "$here/genesis-generals" "$bin/genesis-generals"
+
+wordy_commit=a01d7d2d631ef6537fd89fde7122f43a72800e26
+fetch_checked "https://gitlab.com/christosangel/wordy/-/archive/$wordy_commit/wordy-$wordy_commit.tar.gz" \
+    89f41c22498501b777986709295ad19b630dbcc2326eee3dd97f7c342ae10747 "$work/wordy.tar.gz"
+mkdir "$work/wordy"
+tar -xzf "$work/wordy.tar.gz" --strip-components=1 -C "$work/wordy"
+install -Dm755 "$work/wordy/wordy.sh" "$bin/wordy"
+install -Dm644 "$work/wordy/wordy.png" "$HOME/.local/share/wordy/wordy.png"
+if [[ ! -e "$HOME/.config/wordy/wordy.config" ]]; then
+    install -dm755 "$HOME/.config/wordy"
+    cat > "$HOME/.config/wordy/wordy.config" <<'WORDY'
+WORD_LIST=/usr/share/dict/words
+HARD_MODE=off
+NOTIFICATION_TOGGLE=yes
+TOGGLE_LEGEND=yes
+TOGGLE_INFO=yes
+MOUSE_SUPPORT=yes
+PREFERRED_EDITOR=${EDITOR:-nano}
+WORDY
+fi

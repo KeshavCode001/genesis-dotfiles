@@ -51,7 +51,7 @@ QtObject {
     property var themeTypes: ({})
     property var themeOverrides: ({})
     readonly property var themeVariant: themeTypes[themeType]
-        ? Object.assign({}, themeTypes[themeType], themeOverrides[themeType] ?? {}, themeType === "terminal" ? {radius: 0} : {}) : null
+        ? Object.assign({}, themeTypes[themeType], themeOverrides[themeType] ?? {}, {radius: radius}) : null
     readonly property real windowOpacity: themeOverrides[themeType]?.opacity ?? themeVariant?.opacity ?? 1
 
     function setWindowOpacity(value) {
@@ -74,9 +74,10 @@ QtObject {
         }
     }
 
-    function setTerminalAnimations(values) {
-        if (themeType !== "terminal") return
-        changePreset(values, false)
+    function setMotionOptions(values) {
+        themeOverrides = Object.assign({}, themeOverrides, {
+            [themeType]: Object.assign({}, themeOverrides[themeType] ?? {}, values)
+        })
         windowStyleDirty = true
         saveHub()
     }
@@ -89,7 +90,7 @@ QtObject {
         barThemeDirty = true
         saveHub()
     }
-    readonly property int panelRadius: themeVariant?.radius ?? radius
+    readonly property int panelRadius: radius
     readonly property int presetShadow: themeType === "sekai" ? (themeVariant?.shadow ?? 5) : 0
     readonly property int panelStroke: themeVariant?.stroke ?? 1
 
@@ -112,7 +113,7 @@ QtObject {
         saveHub()
     }
 
-    property int radius: 10
+    readonly property int radius: themeType === "terminal" ? 0 : themeType === "sekai" ? (themeTypes.sekai?.radius ?? 4) : 8
     property real tiltStrength: 7
     property real settingsScale: 1.0
     property int shellAnimationFps: 144
@@ -135,6 +136,7 @@ QtObject {
     readonly property int textSizeSmall: 10
 
     property real bgAlpha: 0.7
+    readonly property real barOpacity: themeType === "terminal" ? windowOpacity : 0.35
     readonly property real panelOpacity: ["terminal", "minimal"].includes(themeType) ? windowOpacity : bgAlpha
 
     // ---- Global border opacity (Hyprland window borders + Theme.accent) ----
@@ -191,7 +193,7 @@ QtObject {
     property bool hideSettingsIcons: false
 
     readonly property var hubKeys: [
-        "tiltStrength", "settingsScale", "shellAnimationFps", "bgAlpha", "radius", "hideSettingsIcons",
+        "tiltStrength", "settingsScale", "shellAnimationFps", "bgAlpha", "hideSettingsIcons",
         "borderOpacity", "hyprBorderStyle",
         "bgImageEnabled", "bgImagePath", "bgImageOpacity", "bgImageBlur",
         "bgImageFadeTop", "bgImageFadeBottom"
@@ -199,7 +201,6 @@ QtObject {
 
     function setHub(key, value) {
         if (hubKeys.indexOf(key) < 0) return
-        if (key === "radius") windowStyleDirty = true
         root[key] = value
         hubSaveTimer.restart()
     }
@@ -208,7 +209,6 @@ QtObject {
         tiltStrength = 7
         settingsScale = 1.0
         bgAlpha = 0.7
-        radius = 10
         windowStyleDirty = true
         borderOpacity = 1.0
         hyprBorderStyle = "full"
@@ -231,7 +231,6 @@ QtObject {
             settingsScale: settingsScale,
             shellAnimationFps: shellAnimationFps,
             bgAlpha: bgAlpha,
-            radius: radius,
             borderOpacity: borderOpacity,
             hyprBorderStyle: hyprBorderStyle,
             hideSettingsIcons: hideSettingsIcons,
@@ -318,7 +317,6 @@ QtObject {
                 if (Number.isFinite(s.shellAnimationFps)) root.shellAnimationFps = Math.round(Math.max(30, Math.min(144, s.shellAnimationFps)))
                 if (typeof s.settingsScale === "number") root.settingsScale = Math.max(0.6, Math.min(1.2, s.settingsScale))
                 if (typeof s.bgAlpha === "number") root.bgAlpha = Math.max(0, Math.min(1, s.bgAlpha))
-                if (typeof s.radius === "number") root.radius = Math.round(Math.max(0, Math.min(50, s.radius)))
                 if (typeof s.borderOpacity === "number") root.borderOpacity = Math.max(0.1, Math.min(1, s.borderOpacity))
                 if (s.hyprBorderStyle === "full" || s.hyprBorderStyle === "corner") root.hyprBorderStyle = s.hyprBorderStyle
                 if (typeof s.hideSettingsIcons === "boolean") root.hideSettingsIcons = s.hideSettingsIcons

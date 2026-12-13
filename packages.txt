@@ -245,3 +245,25 @@ spicetify-cli
 ollama
 aniterm
 tmpmail
+
+# Desktop integrations and bundled utilities
+at-spi2-core
+bat
+bc
+discord
+file
+gawk
+github-cli
+hypridle
+libdecor
+obs-studio
+python-mutagen
+qt6-svg
+qt6-declarative
+sddm
+spotify
+tuimessenger-bin
+util-linux
+hyprsunset
+words
+wl_shimeji-git

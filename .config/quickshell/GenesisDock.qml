@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -9,7 +10,7 @@ Scope {
     id: root
 
     readonly property var defaults: ({
-        enabled: true, edge: "bottom", size: 36, labels: false, opacity: -1, reserve: false, running: true,
+        enabled: true, edge: "bottom", size: 36, labels: false, opacity: -1, reserve: false, running: true, tintIcons: false,
         pins: "org.kde.dolphin, kitty, vivaldi-stable, com.microsoft.VSCode"
     })
     property var options: defaults
@@ -75,7 +76,7 @@ Scope {
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.alpha(Theme.bg, root.options.opacity < 0 ? Theme.windowOpacity : root.options.opacity / 100)
+            color: Theme.alpha(Theme.bg, root.options.opacity < 0 ? Theme.barOpacity : root.options.opacity / 100)
             border.color: Theme.border
             radius: Theme.panelRadius
             SekaiFrame {
@@ -116,6 +117,12 @@ Scope {
                             width: root.options.size - 5
                             height: width
                             source: Quickshell.iconPath(app?.icon || "view-app-grid", "application-x-executable")
+                            layer.enabled: root.options.tintIcons
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: Theme.accent
+                                autoPaddingEnabled: false
+                            }
                         }
                         Rectangle {
                             visible: !!runningWindow

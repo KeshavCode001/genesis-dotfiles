@@ -45,7 +45,7 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.panelRadius
-                color: Theme.alpha(Theme._bgBase, Theme.windowOpacity)
+                color: Theme.alpha(Theme._bgBase, Theme.barOpacity)
                 border.color: Theme.borderAccent
                 border.width: 1
 

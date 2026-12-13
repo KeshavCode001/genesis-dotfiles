@@ -7,6 +7,9 @@ import qs.Asura
 
 Item {
     id: page
+    property real fillOpacity: -1
+    readonly property color controlSurface: fillOpacity < 0 ? Colors.cfg.surfaceContainer
+        : Qt.alpha(Colors.cfg.surfaceContainer, fillOpacity)
     required property string provider
     required property string helper
     required property string folder
@@ -109,13 +112,13 @@ Item {
                 placeholderTextColor: Colors.cfg.textSecondary
                 background: Rectangle {
                     radius: page.cornerRadius
-                    color: Colors.cfg.surfaceContainer
+                    color: page.controlSurface
                 }
                 onAccepted: searchButton.clicked()
             }
             Repeater {
                 model: [["Any size", ""], ["1080p", "1920x1080"], ["2K", "2560x1440"], ["4K", "3840x2160"]]
-                GenesisWallpaperButton { cornerRadius: page.cornerRadius;
+                GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity;
                     required property var modelData
                     text: modelData[0]
                     selected: page.minimumResolution === modelData[1]
@@ -126,7 +129,7 @@ Item {
                     }
                 }
             }
-            GenesisWallpaperButton { cornerRadius: page.cornerRadius;
+            GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity;
                 id: searchButton
                 text: "Search"
                 font.family: "Monocraft"
@@ -160,7 +163,7 @@ Item {
                     text: modelData.resolution
                     background: Rectangle {
                         radius: page.cornerRadius
-                        color: Colors.cfg.surfaceContainer
+                        color: page.controlSurface
                         border.width: tile.hovered || tile.activeFocus ? 2 : 0
                         border.color: Colors.cfg.primary
                     }
@@ -190,7 +193,7 @@ Item {
                             anchors.bottom: parent.bottom
                             width: parent.width
                             height: caption.implicitHeight + 6
-                            color: Colors.cfg.surfaceContainer
+                            color: page.controlSurface
                             Text {
                                 id: caption
                                 anchors.centerIn: parent
@@ -218,8 +221,8 @@ Item {
                 font.family: "Monocraft"
                 color: Colors.cfg.text
             }
-            GenesisWallpaperButton { cornerRadius: page.cornerRadius; text: "Previous"; enabled: !page.busy && page.pageNumber > 1; onClicked: page.search(page.pageNumber - 1) }
-            GenesisWallpaperButton { cornerRadius: page.cornerRadius; text: "Next"; enabled: !page.busy && page.pageNumber < page.pages; onClicked: page.search(page.pageNumber + 1) }
+            GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity; text: "Previous"; enabled: !page.busy && page.pageNumber > 1; onClicked: page.search(page.pageNumber - 1) }
+            GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity; text: "Next"; enabled: !page.busy && page.pageNumber < page.pages; onClicked: page.search(page.pageNumber + 1) }
         }
     }
 }

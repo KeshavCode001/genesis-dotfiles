@@ -11,6 +11,8 @@ else
         sort -nr -u | GENESIS_OPACITY_CURRENT="$current%" python3 "$HOME/.config/rofi/settings.py" --opacity) || exit 0
 fi
 
+[[ -n "$choice" ]] || exit 0
+
 if [[ "$choice" == *$'\t'* ]]; then
     typed=${choice%%$'\t'*}
     choice=${choice#*$'\t'}

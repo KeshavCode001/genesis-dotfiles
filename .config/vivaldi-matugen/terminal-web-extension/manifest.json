@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Genesis Terminal for Websites",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Apply the Genesis Terminal website style when the matching desktop preset is active.",
   "host_permissions": [
     "http://127.0.0.1/*"
@@ -21,8 +21,6 @@
         "style.css"
       ],
       "js": [
-        "transport.js",
-        "vendor/darkreader.js",
         "pages.js"
       ]
     }

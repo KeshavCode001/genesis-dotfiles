@@ -64,7 +64,8 @@ ScrollView {
 
     FileView {
         id: desktopBarFile
-        path: page.configHome + "/quickshell/state/desktop-bar"
+        path: page.configHome + "/quickshell/state/"
+            + (Theme.themeType === "terminal" ? "terminal-desktop-bar" : "desktop-bar")
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -371,6 +372,40 @@ ScrollView {
         }
     }
 
+    component SettingField: TextField {
+        color: Theme.text
+        placeholderTextColor: Theme.textDim
+        selectionColor: Theme.accent
+        selectedTextColor: Theme.bg
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.textSizeBody
+        selectByMouse: true
+        padding: 5
+        background: Rectangle {
+            radius: Theme.panelRadius
+            color: Theme.alpha(Theme.bg, 0.6)
+            border.color: parent.activeFocus ? Theme.accent : Theme.border
+        }
+    }
+
+    component SettingCombo: ComboBox {
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.textSizeBody
+        palette.base: Theme.bg
+        palette.window: Theme.bg
+        palette.button: Theme.bg
+        palette.text: Theme.text
+        palette.buttonText: Theme.text
+        palette.windowText: Theme.text
+        palette.highlight: Theme.accent
+        palette.highlightedText: Theme.bg
+        background: Rectangle {
+            radius: Theme.panelRadius
+            color: Theme.alpha(Theme.bg, 0.6)
+            border.color: parent.activeFocus ? Theme.accent : Theme.border
+        }
+    }
+
     ScrollBar.vertical: ScrollBar {
         implicitWidth: 8
         contentItem: Rectangle {
@@ -388,9 +423,10 @@ ScrollView {
         Card {
             GroupLabel { text: "DESKTOP BAR" }
             BarChoice {
-                label: "BAR USED OUTSIDE DYNAMIC ISLAND MODE"
+                label: Theme.themeType === "terminal" ? "TERMINAL STATUS BAR" : "BAR USED OUTSIDE DYNAMIC ISLAND MODE"
                 options: ["waybar", "43pr"]
-                labels: ({ "waybar": "WAYBAR", "43pr": "43PR TOP BAR" })
+                labels: ({ "waybar": "WAYBAR",
+                           "43pr": Theme.themeType === "terminal" ? "43PR TERMINAL BAR" : "43PR TOP BAR" })
                 current: desktopBarFile.text().trim() === "43pr" ? "43pr" : "waybar"
                 onPicked: value => {
                     selectDesktopBar.command = ["qs", "ipc", "call", "bar", "selectDesktopBar", value];
@@ -455,11 +491,11 @@ ScrollView {
                     onMoved: value => page.setValue("scale", value)
                 }
                 BarSlider {
-                    label: ["terminal", "minimal"].includes(Theme.themeType) ? "WINDOW OPACITY" : "PANEL OPACITY"
-                    from: ["terminal", "minimal"].includes(Theme.themeType) ? 20 : 10; to: 100; step: 1; unit: "%"
-                    value: ["terminal", "minimal"].includes(Theme.themeType) ? Math.round(100 * Theme.windowOpacity) : (page.draft.opacity ?? 70)
-                    onMoved: value => { if (!["terminal", "minimal"].includes(Theme.themeType)) page.setValue("opacity", value) }
-                    onCommitted: value => { if (["terminal", "minimal"].includes(Theme.themeType)) Theme.setWindowOpacity(value / 100) }
+                    label: Theme.themeType === "terminal" ? "WINDOW OPACITY" : "PANEL OPACITY"
+                    from: 20; to: 100; step: 1; unit: "%"
+                    enabled: Theme.themeType === "terminal"
+                    value: Math.round(100 * Theme.barOpacity)
+                    onCommitted: value => Theme.setWindowOpacity(value / 100)
                 }
                 BarSlider {
                     label: "EDGE MARGIN"; from: 0; to: 24; step: 1; unit: " px"

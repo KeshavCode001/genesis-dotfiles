@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Generate the Waybar config from the graphical editor's settings."""
+import ctypes
+import fcntl
 import hashlib
 import json
+import math
 import os
 import re
 import runpy
+import signal
 import sys
 import subprocess
 import tempfile
@@ -92,7 +96,7 @@ def current_variant():
         opacity = overrides.get("opacity", (variant or {}).get("opacity"))
         opacity = max(.2, min(1, opacity)) if type(opacity) in (int, float) else None
         if variant:
-            for key, low, high in (("radius", 0, 36), ("stroke", 0, 8),
+            for key, low, high in (("stroke", 0, 8),
                                    ("shadow", 0, 14)):
                 value = overrides.get(key)
                 if type(value) in (int, float):
@@ -120,7 +124,7 @@ def sync_window_opacity(opacity):
     write(path, value + "\n")
 
 
-def terminal_motion_rules(options):
+def motion_rules(options, profile):
     def number(key, fallback, low, high):
         value = options.get(key)
         return max(low, min(high, value)) if type(value) in (int, float) else fallback
@@ -129,10 +133,66 @@ def terminal_motion_rules(options):
         value = options.get(key)
         return value if value in values else fallback
 
-    points = [number(key, default, 0, 1) for key, default in
-              (("x1", .22), ("y1", .52), ("x2", .32), ("y2", 1))]
-    x1, y1, x2, y2 = points
-    rules = [f'hl.curve("terminalSnap", {{ type = "bezier", points = {{ {{{x1}, {y1}}}, {{{x2}, {y2}}} }} }})']
+    curve = {"terminal": "terminalSnap", "minimal": "genesisMinimal", "sekai": "genesisSekai"}[profile]
+    x1, y1, x2, y2 = (
+        number(key, default, 0, high) for key, default, high in
+        (("x1", .22, 1), ("y1", .52, 1.6), ("x2", .32, 1), ("y2", 1, 1.6))
+    )
+    rules = [f'hl.curve("{curve}", {{ type = "bezier", points = {{ {{{x1}, {y1}}}, {{{x2}, {y2}}} }} }})']
+    settled = curve
+    if y1 > 1 or y2 > 1:
+        settled = curve + "Settle"
+        rules.append(f'hl.curve("{settled}", {{ type = "bezier", '
+                     f'points = {{ {{{x1}, {min(1, y1)}}}, {{{x2}, {min(1, y2)}}} }} }})')
+    workspace_leaves = ("workspaces", "specialWorkspace")
+    window_leaves = ("windowsIn", "windowsOut")
+    bounce_leaves = (*window_leaves, "windowsMove", "layersIn", "layersOut", *workspace_leaves)
+    default_strength = number("bounceStrength", 100, 0, 100)
+
+    size = round(number("size", 70, 0, 100))
+    bounce_size = round(number("bounceSize", 60, 0, 85))
+
+    def bezier_peak(second_y):
+        # With the first y point at .58 and the second above 1, the
+        # derivative has exactly one zero inside the curve.
+        first_y = .58
+        quadratic = 1 + 3 * (first_y - second_y)
+        linear = 2 * (second_y - 2 * first_y)
+        t = 2 * first_y / (math.sqrt(linear**2 - 4 * quadratic * first_y) - linear)
+        return 3 * (1 - t)**2 * t * first_y + 3 * (1 - t) * t**2 * second_y + t**3
+
+    def bounce_easing(leaf, style):
+        strength = number(leaf + "BounceStrength", default_strength, 0, 100) / 100
+        if strength == 0:
+            return settled
+        excess = .015
+        popin = leaf in window_leaves and style.startswith("popin")
+        if leaf in window_leaves:
+            excess = .022
+        if popin:
+            # Convert a fraction of the full window size into animation progress.
+            initial_size = bounce_size / 100
+            size_delta = .05 if leaf == "windowsIn" else min(.035, initial_size * .25)
+            excess = size_delta / (1 - initial_size)
+            if excess == 0:
+                return settled
+        target = 1 + excess * strength
+        low, high = 1.0, 6.0
+        for _ in range(20):
+            mid = (low + high) / 2
+            if bezier_peak(mid) < target:
+                low = mid
+            else:
+                high = mid
+        a, b, c, d = .24, .58, .48, (low + high) / 2
+        # Closing Pop-in shrinks immediately so the expanding tiles have room.
+        if leaf.endswith("Out") and not popin:
+            a, b, c, d = 1 - c, 1 - d, 1 - a, 1 - b
+        name = curve + leaf[0].upper() + leaf[1:] + "Bounce"
+        rules.append(f'hl.curve("{name}", {{ type = "bezier", '
+                     f'points = {{ {{{a:.4f}, {b:.4f}}}, {{{c:.4f}, {d:.4f}}} }} }})')
+        return name
+
     slides = ("slide", "slide top", "slide bottom", "slide left", "slide right")
     window_styles = (*slides, "popin", "gnomed")
     layer_styles = (*slides, "popin", "fade")
@@ -151,25 +211,65 @@ def terminal_motion_rules(options):
         ("fadePopups", 1.8, "", ()),
         ("border", 1.8, "", ()),
     )
-    size = round(number("size", 70, 0, 100))
+    def window_bounces(leaf):
+        return (options.get(leaf + "Easing") == "bounce"
+                and options.get(leaf + "Enabled") is not False
+                and options.get(leaf + "Style") != "gnomed")
+
+    opening_bounces = window_bounces("windowsIn")
+    closing_bounces = window_bounces("windowsOut")
+    closing_popin = closing_bounces and options.get("windowsOutStyle") == "popin"
+    if profile != "terminal" and (opening_bounces or closing_bounces):
+        # Motion blur leaves historical copies of the window during the rebound.
+        rules.append('hl.config({ decoration = { motion_blur = { enabled = false } } })')
+    reflow_curve = curve + "Reflow"
+    dismiss_curve = curve + "Dismiss"
+    if opening_bounces or closing_bounces:
+        rules.append(f'hl.curve("{reflow_curve}", {{ type = "bezier", points = {{ {{0.39, 0.575}}, {{0.565, 1}} }} }})')
+    if closing_bounces:
+        dismiss_points = "{0.23, 0.40}, {0.49, 1}" if closing_popin else "{0.58, 0}, {0.86, 0.45}"
+        rules.append(f'hl.curve("{dismiss_curve}", {{ type = "bezier", points = {{ {dismiss_points} }} }})')
+    required_leaves = set(window_leaves) | {"windowsMove", "workspaces"}
+    if profile == "terminal" or opening_bounces:
+        required_leaves.add("fadeIn")
+    if profile == "terminal" or closing_bounces:
+        required_leaves.add("fadeOut")
     for leaf, speed, default_style, styles in specs:
         # Keep existing inheritance until a newly exposed animation is customized.
-        if leaf not in ("windowsIn", "windowsOut", "windowsMove", "workspaces", "fadeIn", "fadeOut") and not any(
+        if leaf not in required_leaves and not any(
             key.startswith(leaf) for key in options if isinstance(key, str)
         ) and not (leaf == "specialWorkspace" and "distance" in options):
             continue
         speed = number(leaf + "Speed", speed, .5, 10)
         enabled = "false" if options.get(leaf + "Enabled") is False else "true"
         style = choice(leaf + "Style", default_style, styles) if styles else ""
+        effect = options.get(leaf + "Easing")
         if style == "popin" and leaf.startswith("windows"):
-            style += f" {size}%"
-        if leaf in ("workspaces", "specialWorkspace") and style != "fade":
+            style += f" {bounce_size if effect == 'bounce' else size}%"
+        if leaf in workspace_leaves and style != "fade" and (profile == "terminal" or "distance" in options):
             default_distance = 100 if style in ("slide", "slidevert") else 15
             distance = round(number("distance", default_distance, 0, 100))
             style += f" {distance}%"
         style_param = f', style = "{style}"' if style else ""
+        easing = settled if leaf != "layersIn" else curve
+        if profile != "terminal" and effect in (None, "theme") and (leaf.startswith("fade") or leaf == "border"):
+            easing = "default"
+        bounce = leaf in bounce_leaves and style not in ("fade", "gnomed") and effect == "bounce"
+        if bounce:
+            easing = bounce_easing(leaf, style)
+        if leaf == "windowsMove" and (opening_bounces or closing_bounces):
+            easing = reflow_curve
+            if opening_bounces:
+                speed = min(speed, number("windowsInSpeed", 1.8, .5, 10) * .6)
+        elif leaf == "fadeIn" and opening_bounces:
+            enabled = "false"
+        elif leaf == "fadeOut" and closing_bounces and enabled == "true":
+            easing = dismiss_curve
+            speed = number("windowsOutSpeed", 1.4, .5, 10)
+            if closing_popin:
+                speed *= .72
         rules.append(f'hl.animation({{ leaf = "{leaf}", enabled = {enabled}, speed = {speed}, '
-                     f'bezier = "terminalSnap"{style_param} }})')
+                     f'bezier = "{easing}"{style_param} }})')
     # Layer translation and opacity are separate leaves in Hyprland.
     for leaf, fallback in (("layersIn", 1.8), ("layersOut", 1.4)):
         if leaf + "Speed" in options or leaf + "Enabled" in options:
@@ -177,12 +277,12 @@ def terminal_motion_rules(options):
             enabled = "false" if options.get(leaf + "Enabled") is False else "true"
             fade_leaf = "fade" + leaf[0].upper() + leaf[1:]
             rules.append(f'hl.animation({{ leaf = "{fade_leaf}", enabled = {enabled}, '
-                         f'speed = {speed}, bezier = "terminalSnap" }})')
+                         f'speed = {speed}, bezier = "{settled}" }})')
     return "\n".join(rules) + "\n"
 
 
 def sync_window_style(variant, opacity, choice):
-    compositor = ""
+    compositor = 'hl.config({ decoration = { rounding = 8 } })\n'
     if variant:
         stroke = round(variant["stroke"])
         offset = round(variant.get("shadow", 5)) if stroke and choice == "sekai" else 0
@@ -207,15 +307,28 @@ def sync_window_style(variant, opacity, choice):
             'blur = false, blur_popups = false })\n'
         )
         if animation == "true":
-            compositor += terminal_motion_rules(controls)
-    if choice == "sekai":
-        compositor += 'hl.animation({ leaf = "border", enabled = false, speed = 1, bezier = "default" })\n'
+            compositor += motion_rules(controls, choice)
+    if choice in ("minimal", "sekai"):
+        shell = STATE.parent.parent
+        presets = json.loads((shell / "motion-presets.json").read_text())
+        hub = json.loads((STATE.parent / "hub.json").read_text())
+        overrides = hub.get("themeOverrides", {}).get(choice, {})
+        controls = overrides.get("motion", {})
+        compositor += motion_rules(presets[choice] | (controls if isinstance(controls, dict) else {}), choice)
+        policy = overrides.get("motionPolicy")
+        if policy in ("on", "off"):
+            enabled = "true" if policy == "on" else "false"
+            compositor += f'hl.config({{ animations = {{ enabled = {enabled} }} }})\n'
     path = RUNTIME / "theme-type.lua"
     if path.exists() and path.read_text() == compositor:
         return
     write(path, compositor)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.run(["hyprctl", "reload", "config-only"], check=True, stdout=subprocess.DEVNULL)
+
+
+def panel_opacity(profile, window_opacity):
+    return window_opacity if profile == "terminal" and window_opacity is not None else 0.35
 
 
 def sync_upstream(settings):
@@ -231,16 +344,16 @@ def sync_upstream(settings):
     if not base.is_dir():
         return
     choice, variant, window_opacity = current_variant()
-    opacity = window_opacity if choice in ("terminal", "minimal") and window_opacity is not None else settings["opacity"] / 100
+    opacity = panel_opacity(choice, window_opacity)
     update(CONFIG_HOME / "asura/config.json", {
         "generalOpacity": opacity,
-        "generalRadius": popup_radius(settings, variant if choice == "terminal" else None),
+        "generalRadius": system_radius(variant),
         "autoUpdate": False, "appThemingEnabled": False, "colorsAutoGenerate": False, "alertsPopups": False,
     })
     update(CONFIG_HOME / "serpantinum/settings.json", {
         "general": {"quickactions": settings["leftHover"], "uiScale": settings["edgeScale"] / 100},
         "dock": {"enabled": False},
-        "theme": {"fontFamily": "Monocraft", "elementOpacity": round(opacity * 100), "borderRadius": system_radius(choice, variant),
+        "theme": {"fontFamily": "Monocraft", "elementOpacity": round(opacity * 100), "borderRadius": system_radius(variant),
                   "genesisEdgeRadius": 0 if choice == "terminal" else settings["edgeRadius"],
                   "genesisTerminal": choice == "terminal",
                   "blurBackground": choice != "terminal" and settings["edgeBlur"], "genesisTint": bar_tint(settings),
@@ -248,26 +361,8 @@ def sync_upstream(settings):
     })
 
 
-def popup_radius(settings, variant):
-    if variant:
-        return round(variant["radius"])
-    if settings["popupRadius"] >= 0:
-        return round(settings["popupRadius"])
-    try:
-        hub = json.loads((STATE.parent / "hub.json").read_text())
-        return max(0, min(50, round(hub.get("radius", 20))))
-    except (OSError, ValueError, TypeError):
-        return 20
-
-
-def system_radius(choice, variant):
-    if variant:
-        return round(variant["radius"])
-    try:
-        state = json.loads((STATE.parent / "performance.json").read_text())
-        return max(0, min(36, round(state.get("look", {}).get("rounding", 8))))
-    except (OSError, ValueError, TypeError):
-        return 8
+def system_radius(variant):
+    return round(variant["radius"]) if variant else 8
 
 
 def bar_tint(settings):
@@ -294,10 +389,9 @@ def sync_rofi(settings, choice, variant):
         return
     accent, secondary, fill = bar_colors(settings)
     alpha = round(settings["opacity"] * 255 / 100)
-    radius = system_radius(choice, variant)
+    radius = system_radius(variant)
     appearance = ""
     if choice == "sekai":
-        alpha = round(255 * max(.87, min(1, variant.get("opacity", .9))))
         secondary = accent
     if variant:
         stroke = round(variant["stroke"])
@@ -450,8 +544,7 @@ def build(settings):
     choice, variant, opacity = current_variant()
     if choice == "terminal":
         settings = settings | {"panelBorder": 0, "radius": 0, "tint": 0}
-    if choice in ("terminal", "minimal"):
-        settings = settings | {"opacity": 60}
+    settings = settings | {"opacity": round(panel_opacity(choice, opacity) * 100)}
     visualizer = (SOURCE / "visualizer.conf").read_text()
     for option, key in (("bars", "visualizerBars"), ("framerate", "visualizerFps")):
         visualizer = re.sub(rf"^{option}\s*=.*$", f"{option} = {round(settings[key])}",
@@ -564,7 +657,9 @@ window#waybar #section-pill {{
         write(shared, palette_css())
     config_path = RUNTIME / "config.json"
     previous_position = json.loads(config_path.read_text()).get("position") if config_path.exists() else None
-    write(config_path, json.dumps(config, indent=2) + "\n")
+    config_content = json.dumps(config, indent=2) + "\n"
+    if not config_path.exists() or config_path.read_text() != config_content:
+        write(config_path, config_content)
     if previous_position != config["position"] and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.run(["hyprctl", "reload", "config-only"], check=True, stdout=subprocess.DEVNULL)
     write(RUNTIME / "metrics.css", metrics)
@@ -767,7 +862,15 @@ window#waybar {{
         css += strip_frame(settings, height, stroke, shadow)
     sync_window_style(variant, opacity, choice)
     sync_rofi(settings, choice, variant)
+    sync_popup_surface(settings)
     write(RUNTIME / "style.css", css)
+
+
+def sync_popup_surface(settings):
+    popup_surface = json.dumps({"fill": bar_colors(settings)[2], "opacity": settings["opacity"] / 100}) + "\n"
+    surface_path = RUNTIME / "popup-surface.json"
+    if not surface_path.exists() or surface_path.read_text() != popup_surface:
+        write(surface_path, popup_surface)
 
 
 def sync_blur(enabled, popup_blur, edge_blur):
@@ -776,6 +879,10 @@ def sync_blur(enabled, popup_blur, edge_blur):
     rule = (
         'hl.layer_rule({ name = "43pr-waybar-blur", match = { namespace = "^waybar$" }, '
         f'blur = {value}, blur_popups = true, ignore_alpha = 0.05 }})\n'
+    )
+    rule += (
+        'hl.layer_rule({ name = "43pr-bar-matched-blur", match = { namespace = "^43pr-asura-(launcher|minimal-overview)$" }, '
+        f'blur = {value}, ignore_alpha = 0.05, no_anim = true }})\n'
     )
     if popup_blur != "system":
         value = "true" if popup_blur == "on" else "false"
@@ -811,22 +918,45 @@ def enable_click_filter():
     os.environ["GTK_MODULES"] = f"{modules}:{library}" if modules else str(library)
 
 
+def claim_bar_session():
+    """Keep one managed Waybar per display and stop it with its shell."""
+    parent = os.getppid()
+    libc = ctypes.CDLL(None, use_errno=True)
+    pr_set_pdeathsig = 1
+    if libc.prctl(pr_set_pdeathsig, signal.SIGTERM, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), "Could not tie Waybar to Quickshell")
+    if os.getppid() != parent:
+        raise SystemExit(0)
+
+    session_dir = Path(os.environ.get("XDG_RUNTIME_DIR") or RUNTIME)
+    session_dir.mkdir(parents=True, exist_ok=True)
+    display = Path(os.environ.get("WAYLAND_DISPLAY", "wayland-0")).name
+    fd = os.open(session_dir / f"genesis-waybar-{display}.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit(0)
+    os.set_inheritable(fd, True)
+
+
 def main():
     mode = sys.argv[1]
+    if mode == "run":
+        claim_bar_session()
     if mode == "refresh-palette":
         settings = normalize(json.loads(STATE.read_text()) if STATE.exists() else DEFAULTS)
-        choice, variant, _ = current_variant()
+        choice, variant, opacity = current_variant()
         if settings["style"] == "strip" or (
             settings["style"] == "islands" and settings["position"] in ("left", "right")
         ):
             # These layouts bake palette colors into their SVG edges.
             build(settings)
         else:
-            if choice in ("terminal", "minimal"):
-                settings = settings | {"opacity": 60}
+            settings = settings | {"opacity": round(panel_opacity(choice, opacity) * 100)}
             if choice == "terminal":
                 settings = settings | {"tint": 0}
             sync_rofi(settings, choice, variant)
+            sync_popup_surface(settings)
         stylesheet = RUNTIME / "style.css"
         if stylesheet.is_file():
             palette = (RUNTIME / "colors.css").read_bytes()
@@ -851,7 +981,15 @@ def main():
     if mode in ("window-style", "pick-opacity"):
         choice, variant, opacity = current_variant()
         settings = normalize(json.loads(STATE.read_text()) if STATE.exists() else DEFAULTS)
-        sync_window_style(variant, opacity, choice)
+        surface_path = RUNTIME / "popup-surface.json"
+        try:
+            previous_opacity = json.loads(surface_path.read_text()).get("opacity")
+        except (OSError, ValueError):
+            previous_opacity = None
+        if choice == "terminal" and previous_opacity != panel_opacity(choice, opacity):
+            build(settings)
+        else:
+            sync_window_style(variant, opacity, choice)
         sync_upstream(settings)
         return
     try:

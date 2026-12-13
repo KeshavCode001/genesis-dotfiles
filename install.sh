@@ -108,9 +108,13 @@ sync_tree "$repo/extras/pokemon/bin" "$HOME/.local/bin" pokemon
 sync_tree "$repo/extras/vscode" "$HOME/.vscode/extensions" vscode
 sync_tree "$repo/extras/obsidian" "$HOME/Documents/Genesis Hub" obsidian
 mkdir -p -- "$wallpapers" "$state/mpd/playlists" "$HOME/Music"
-cp -n -- "$repo/assets/genesis-wallpaper.jpg" "$wallpapers/Genesis.jpg"
+sync_tree "$repo/assets/terminal-wallpapers" "$config/hypr/wallpapers-terminal" terminal-wallpapers
+cp --update=none -- "$repo/assets/genesis-wallpaper.jpg" "$wallpapers/Genesis.jpg"
 
 if ! "$config_only"; then
+    bash "$repo/install-release-assets.sh"
+    "$HOME/.local/bin/poke-fetch-all" --metadata-only ||
+        printf 'Some optional Pokédex data could not be fetched. Retry with ~/.local/bin/poke-fetch-all --metadata-only.\n' >&2
     fc-cache -f "$data/fonts"
     if command -v code >/dev/null && ! code --list-extensions | grep -Fixq PKief.material-icon-theme; then
         code --install-extension PKief.material-icon-theme || printf 'The VS Code icon extension could not be installed.\n' >&2
@@ -127,6 +131,8 @@ if ! "$config_only"; then
     if systemctl --user daemon-reload; then
         systemctl --user enable --now mpd.service mpd-mpris.service || \
             printf 'MPD could not start. See systemctl --user status mpd.service.\n' >&2
+        systemctl --user enable wl_shimeji.socket ||
+            printf 'The optional Pokémon desktop mascot service could not be enabled.\n' >&2
         systemctl --user enable --now genesis-vivaldi-palette.service || \
             printf 'Vivaldi could not start its palette service. See systemctl --user status genesis-vivaldi-palette.service.\n' >&2
     fi

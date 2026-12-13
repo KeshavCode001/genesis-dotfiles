@@ -143,32 +143,96 @@ def actions():
             os.execvp(command[0], command)
 
 
-def load_settings():
+def desktop_profile():
     try:
-        return defaults | json.loads(state.read_text())
-    except (OSError, ValueError, TypeError):
-        return defaults.copy()
+        choice = json.loads((root.parent / "quickshell/state/hub.json").read_text()).get("themeType")
+    except (OSError, ValueError, AttributeError):
+        choice = None
+    return choice if choice in ("terminal", "sekai") else "minimal"
 
 
-def apply_application_list(command, settings, profile=None):
+def saved_settings():
+    try:
+        data = json.loads(state.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_settings(profile=None):
+    profile = profile or desktop_profile()
+    saved = saved_settings()
+    profiles = saved.get("profiles", {})
+    shared = {key: saved[key] for key in defaults if key in saved}
+    appearance = {
+        "minimal": dict(position="bar", width=1000, height=8, fontSize=11, spacing=5,
+                        rowPadding=7, scrollbar=False, barSlide=True),
+        "sekai": dict(position="center"),
+        "terminal": dict(position="center", width=580, height=7, fontSize=12,
+                         rowPadding=7, spacing=2, scrollbar=False),
+    }
+    return defaults | shared | appearance[profile] | profiles.get(profile, {})
+
+
+def application_background(settings):
+    if not settings["followTheme"]:
+        return f"080808{round(255 * settings['opacity'] / 100):02x}"
+    cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "43pr"
+    try:
+        palette = json.loads((cache / "effective-palette.json").read_text())
+        fill = palette.get("app_bg", palette.get("qs_bg", "#000000"))
+    except (OSError, ValueError):
+        fill = "#000000"
+    try:
+        opacity = float(json.loads((cache / "waybar/popup-surface.json").read_text())["opacity"])
+    except (OSError, ValueError, KeyError):
+        opacity = .35
+    return f"{fill.lstrip('#')}{round(255 * max(.2, min(1, opacity))):02x}"
+
+
+def attached_background(settings, profile, position):
+    if profile == "minimal" and position == "bar" and settings["followTheme"]:
+        try:
+            generated = (root / "theme-type.rasi").read_text()
+            match = re.search(r"window \{ border-radius: \d+px; background-color: #([0-9a-f]{8});",
+                              generated, re.IGNORECASE)
+            if match:
+                return match[1]
+        except OSError:
+            pass
+    return application_background(settings)
+
+
+def apply_application_list(command, settings, profile=None, shaped=False, background=None, prompt=None):
     css = (root / "applications.rasi").read_text()
     font = json.dumps(f"{settings['font']} {settings['fontSize']}", ensure_ascii=False)
-    prompt = json.dumps(settings["prompt"], ensure_ascii=False)
+    prompt = json.dumps(prompt or settings["prompt"], ensure_ascii=False)
     children = "[element-icon, element-text]" if settings["icons"] else "[element-text]"
     css += f"""
 * {{ font: {font}; }}
 entry {{ placeholder: {prompt}; text-color: @fg; placeholder-color: @fg-muted; }}
-listview {{ spacing: {settings['spacing']}px; scrollbar: {str(settings['scrollbar']).lower()}; }}
+listview {{ lines: {settings['height']}; fixed-height: true; spacing: {settings['spacing']}px; scrollbar: {str(settings['scrollbar']).lower()}; }}
 element {{ children: {children}; padding: {settings['rowPadding']}px 6px; spacing: 8px; }}
 element-icon {{ size: {settings['iconSize']}px; }}
 """
-    if profile == "sekai":
+    if profile == "minimal":
+        css += """
+inputbar { children: [textbox-search-icon, entry]; spacing: 10px; padding: 10px 14px;
+           background-color: @bg-hover; border: 1px solid; border-color: @accent-soft; border-radius: 24px; }
+textbox-search-icon { str: "⌕"; expand: false; text-color: @accent-soft; vertical-align: 0.5; }
+element { border-radius: 24px; }
+element normal.normal, element alternate.normal { background-color: transparent; }
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: @accent-surface; text-color: @bg-solid;
+}
+"""
+    elif profile == "sekai":
         css += """
 mainbox { padding: 12px; spacing: 8px; border-color: @accent; }
-inputbar { padding: 9px 12px; border: 2px solid; border-color: @accent; border-radius: 5px; }
+inputbar { background-color: transparent; padding: 9px 12px; border: 2px solid; border-color: @accent; border-radius: 5px; }
 listview { spacing: 3px; }
 element { border: 1px solid; border-color: transparent; border-radius: 4px; }
-element normal.normal, element alternate.normal { background-color: @bg-hover; }
+element normal.normal, element alternate.normal { background-color: transparent; }
 element selected.normal, element selected.active, element selected.urgent {
     background-color: @accent; border: 1px 3px 3px 1px; border-color: #10131c; text-color: @accent-ink;
 }
@@ -180,9 +244,9 @@ element selected.normal, element selected.active, element selected.urgent {
     background-color: @bg-hover; border: 0px 0px 0px 3px; border-color: @accent; text-color: @accent;
 }
 """
-    if not settings["followTheme"]:
-        alpha = round(255 * settings["opacity"] / 100)
-        css += f"window {{ border-radius: {settings['radius']}px; background-color: #080808{alpha:02x}; }}\n"
+    if not shaped:
+        radius = "" if settings["followTheme"] else f"border-radius: {settings['radius']}px;"
+        css += f"window {{ {radius} background-color: #{background or application_background(settings)}; }}\n"
     if settings["appPreview"]:
         css += """
 mainbox { orientation: horizontal; children: [imagebox, results]; }
@@ -198,6 +262,9 @@ results { orientation: vertical; children: [inputbar, listview, message]; expand
         "-click-to-exit" if settings["clickToExit"] else "-no-click-to-exit",
         "-theme-str", css,
     ]
+
+
+def apply_application_override(command):
     override = root / "custom.rasi"
     if override.is_file():
         command += ["-theme-str", override.read_text()]
@@ -214,12 +281,44 @@ def edit_advanced():
 def launch(mode):
     opacity_picker = mode == "--opacity"
     clipboard = mode == "--clipboard"
-    settings = load_settings()
+    profile = desktop_profile()
+    settings = load_settings(profile)
     position = settings["position"]
     command = ["rofi", "-dmenu", "-p", "", "-format", "f\ts"] if opacity_picker else ["rofi", "-show", "drun"]
     if clipboard:
         command = ["rofi", "-dmenu", "-p", ""]
     overview = root.parent / "quickshell/upstream/launch.sh"
+    if profile == "minimal" and not clipboard and overview.is_file():
+        focused = next((monitor for monitor in hyprland("monitors") or [] if monitor["focused"]), {})
+        bar_file = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "43pr/waybar/config.json"
+        try:
+            bar_edge = json.loads(bar_file.read_text()).get("position", "top")
+        except (OSError, ValueError):
+            bar_edge = "top"
+        edge_index = {"left": 0, "top": 1, "right": 2, "bottom": 3}.get(bar_edge, 1)
+        depth = focused.get("reserved", [0, 0, 0, 0])[edge_index]
+        if focused and position == "bar":
+            levels = (hyprland("layers") or {}).get(focused["name"], {}).get("levels", {})
+            bar_layer = next((layer for group in levels.values() for layer in group
+                              if layer["namespace"] == "waybar"), None)
+            if bar_layer:
+                x, y = bar_layer["x"] - focused["x"], bar_layer["y"] - focused["y"]
+                rotated = focused["transform"] % 2
+                screen_width = focused["height" if rotated else "width"] / focused["scale"]
+                screen_height = focused["width" if rotated else "height"] / focused["scale"]
+                depth = {"left": x + bar_layer["w"], "top": y + bar_layer["h"],
+                         "right": screen_width - x, "bottom": screen_height - y}[bar_edge]
+        native_settings = settings | {"barDepth": depth}
+        try:
+            result = subprocess.run(
+                ["bash", str(overview), "menu", "launcher", json.dumps(native_settings),
+                 "opacity" if opacity_picker else "apps", os.environ.get("GENESIS_OPACITY_CURRENT", "")],
+                timeout=1, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            if result.returncode == 0:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
     if overview.is_file():
         try:
             subprocess.run(["bash", str(overview), "menu", "close"], timeout=0.5,
@@ -233,34 +332,12 @@ def launch(mode):
         hub = json.loads((root.parent / "quickshell/state/hub.json").read_text())
     except (OSError, ValueError):
         hub = {}
-    profile = hub.get("themeType")
     opacity = hub.get("themeOverrides", {}).get("terminal", {}).get("opacity", 0.97)
     opacity = max(0.2, min(1, opacity)) if type(opacity) in (int, float) else 0.97
     terminal_background = f"#080808{round(opacity * 255):02x}"
+    prompt = "Window opacity · Type 2–10" if opacity_picker else None
     if opacity_picker:
-        current = os.environ.get("GENESIS_OPACITY_CURRENT", "")
-        command += ["-theme", str(root / "terminal.rasi"), "-select", current,
-                    "-theme-str", """
-window { width: 360px; }
-mainbox { children: [textbox-opacity-title, inputbar, listview]; }
-inputbar { children: [entry]; }
-entry { placeholder: "Type 2–10, then Enter"; }
-textbox-opacity-title {
-    str: "Window opacity";
-    expand: false;
-    background-color: #111111;
-    text-color: @accent;
-    padding: 10px 12px;
-}
-listview { columns: 1; lines: 4; scrollbar: true; }
-scrollbar { width: 3px; handle-width: 3px; handle-color: @accent-soft; }
-element selected.normal, element selected.active { background-color: #202020; }
-element { children: [element-text]; padding: 10px; }
-element-text { horizontal-align: 0.5; }
-"""]
-        if profile == "terminal":
-            command += ["-theme-str", f"window {{ background-color: {terminal_background}; }}"]
-        os.execvpe(command[0], command, environment)
+        command += ["-select", environment.get("GENESIS_OPACITY_CURRENT", "")]
     if profile == "terminal":
         if position == "bar":
             bar_path = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "43pr/waybar/config.json"
@@ -290,17 +367,15 @@ window {{ background-color: {terminal_background}; location: {position}; anchor:
 listview {{ lines: {rows}; }}
 """]
         if not clipboard:
-            apply_application_list(command, settings, profile)
+            apply_application_list(command, settings, profile, background=terminal_background[1:], prompt=prompt)
+            apply_application_override(command)
         os.execvpe(command[0], command, environment)
     if clipboard:
         os.execvpe(command[0], command, environment)
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
     bar_path = cache / "43pr/waybar/config.json"
     bar = json.loads(bar_path.read_text()) if bar_path.exists() else {}
-    bar_state = root.parent / "quickshell/state/waybar.json"
-    if (position != "slide-bottom" and bar_state.is_file()
-            and json.loads(bar_state.read_text()).get("style") == "islands"):
-        position = "bar"
+    background = attached_background(settings, profile, position)
     side = position == "bar" and bar.get("position") in ("left", "right")
     if position in ("bar", "slide-bottom"):
         edge = "bottom" if position == "slide-bottom" or bar.get("position") == "bottom" else "top"
@@ -342,7 +417,7 @@ listview {{ lines: {rows}; }}
             appearance = re.search(r"window \{ border-radius: (\d+)px; background-color: #([0-9a-f]{8});",
                                    generated_theme)
             if appearance:
-                environment["GENESIS_ROFI_SHAPE"] = f"{appearance[1]}:{appearance[2]}"
+                environment["GENESIS_ROFI_SHAPE"] = f"{appearance[1]}:{background}"
                 frame = re.search(r"genesis-frame: \"([^\"]+)\";", generated_theme)
                 if frame:
                     environment["GENESIS_ROFI_FRAME"] = frame[1]
@@ -353,19 +428,31 @@ listview {{ lines: {rows}; }}
                 shape = "window { background-color: transparent; }"
         if side:
             width = min(width, 680)
-        rows = max(3, min(16, int(settings["height"])))
         command += ["-wayland-layer", "top", "-no-click-to-exit", "-theme-str", f"""
 window {{ location: {anchor}; anchor: {anchor}; width: {width}px;
          border: 0px; border-radius: @popup-{edge}-radius;
-         height: {rows * 58 + 100}px; x-offset: 0px; y-offset: {0 if side else offset}px; }}
+         x-offset: 0px; y-offset: {0 if side else offset}px; }}
 {shape}
 mainbox {{ border: 0px; orientation: vertical; padding: 16px {30 if shape else 16}px; spacing: 12px;
           children: [ "inputbar", "message", "listview" ]; }}
 inputbar {{ expand: false; background-color: @bg-hover; text-color: @fg; border: 0px; border-radius: @genesis-system-radius; }}
 element {{ border: 0px; border-radius: @genesis-system-radius; }}
-listview {{ lines: {rows}; }}
+listview {{ lines: {settings['height']}; fixed-height: true; }}
 """]
-    apply_application_list(command, settings, profile)
+    else:
+        inset = settings["inset"]
+        x = inset if "west" in position else -inset if "east" in position else 0
+        y = inset if "north" in position else -inset if "south" in position else 0
+        command += ["-theme-str", f"""
+window {{ location: {position}; anchor: {position}; width: {settings['width']}px;
+          x-offset: {x}px; y-offset: {y}px; }}
+listview {{ lines: {settings['height']}; }}
+"""]
+    shaped = "GENESIS_ROFI_SHAPE" in environment
+    apply_application_list(command, settings, profile, shaped=shaped, background=background, prompt=prompt)
+    if profile == "minimal" and position in ("bar", "slide-bottom"):
+        command += ["-theme-str", f"mainbox {{ padding: 16px {30 if shaped else 16}px; spacing: 12px; }}"]
+    apply_application_override(command)
     os.execvpe(command[0], command, environment)
 
 
@@ -416,7 +503,9 @@ else:
     write(root / "blur.lua", "return " + ("true" if settings["blur"] else "false") + "\n")
     slide = settings["position"] if settings["barSlide"] and settings["position"] in ("bar", "slide-bottom") else ""
     write(root / "attached.lua", f"return {json.dumps(slide)}\n")
-    write(state, json.dumps(settings) + "\n")
+    saved = saved_settings()
+    saved.setdefault("profiles", {})[desktop_profile()] = settings
+    write(state, json.dumps(saved, indent=2) + "\n")
     subprocess.run([sys.executable, str(root.parent / "waybar/configure.py"), "refresh"], check=False)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.run(["hyprctl", "reload", "config-only"], check=True, stdout=subprocess.DEVNULL)

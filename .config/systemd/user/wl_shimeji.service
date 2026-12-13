@@ -3,5 +3,5 @@ Description=wl_shimeji's overlay daemon
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/shimeji-overlayd --plugins-location %h/.local/lib/wl_shimeji
+ExecStart=/usr/bin/shimeji-overlayd
 Restart=no

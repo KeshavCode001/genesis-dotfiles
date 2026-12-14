@@ -30,7 +30,7 @@ ScrollView {
             ["Configure screenshot overlay", ["qs", "ipc", "call", "screenshot", "settings"]],
             ["Capture an area", ["bash", home + "/.config/hypr/scripts/screenshot-area.sh"]]
         ],
-        "Shell": [["Open TermOS desktop", ["bash", home + "/.config/hypr/scripts/terminal-desktop.sh"]]],
+        "Shell": [["Open TermOS desktop", ["bash", home + "/.config/hypr/scripts/terminal-desktop.sh", "--open"]]],
         "Privacy & Security": [["Open lock screen settings", ["qs", "ipc", "call", "settings", "section", "Lock Screen"]]],
         "Services": [["List user services", ["kitty", "--hold", "systemctl", "--user", "list-units", "--type=service"]],
                      ["Open Settings Health", ["qs", "ipc", "call", "settings", "section", "Settings Health"]]],

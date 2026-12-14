@@ -5,7 +5,7 @@ let pending;
 
 async function readPalette() {
     if (pending) return pending;
-    if (Date.now() - lastRead < 2000) return palette;
+    if (Date.now() - lastRead < 750) return palette;
 
     pending = (async () => {
         lastRead = Date.now();

@@ -584,7 +584,7 @@ Item {
                 width: page.labelWidth; height: 28
                 verticalAlignment: Text.AlignVCenter
                 text: tRow.modelData.label; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
             }
 
             Rectangle {
@@ -626,7 +626,7 @@ Item {
                 width: page.labelWidth
                 anchors.verticalCenter: parent.verticalCenter
                 text: sRow.modelData.label; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
             }
 
             Slider {
@@ -648,7 +648,7 @@ Item {
                 horizontalAlignment: Text.AlignRight
                 text: Number(page.num(sRow.modelData.key)).toFixed(2) + sRow.modelData.suffix
                 color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
             }
         }
     }
@@ -694,14 +694,14 @@ Item {
 
             Text {
                 text: "INPUT"; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.border }
 
             CheckBox {
                 text: "Cursor motion blur"
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 checked: Theme.trailEnabled
                 onToggled: Theme.setTrailEnabled(checked)
             }
@@ -719,7 +719,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: page.devicesKnown
                     text: page.pointerNames.length === 0 ? "NO MOUSE DETECTED" : page.pointerNames.length + (page.pointerNames.length === 1 ? " DEVICE" : " DEVICES")
-                    color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                    color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                 }
             }
 
@@ -748,7 +748,7 @@ Item {
                             width: page.labelWidth; height: 28
                             verticalAlignment: Text.AlignVCenter
                             text: "ACCELERATION"; color: Theme.text
-                            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                         }
 
                         Repeater {
@@ -809,7 +809,7 @@ Item {
                                     verticalAlignment: Text.AlignVCenter
                                     text: toggleItem.modelData.label
                                     color: Theme.text
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeBody
                                 }
 
@@ -868,7 +868,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "UP TO " + page.maxKbLayouts + " LAYOUTS"
-                    color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                    color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                 }
 
                 // Keybind hint. Clicking it also cycles to the next layout.
@@ -918,7 +918,7 @@ Item {
                             width: 36; height: 28
                             verticalAlignment: Text.AlignVCenter
                             text: "LAYOUT"; color: Theme.textDim
-                            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                         }
 
                         Flow {
@@ -962,7 +962,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "\u00d7"
                                             color: removeMouse.containsMouse ? Theme.accent : Theme.textDim
-                                            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSection
+                                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSection
 
                                             MouseArea {
                                                 id: removeMouse
@@ -985,7 +985,7 @@ Item {
                             width: 36; height: 28
                             verticalAlignment: Text.AlignVCenter
                             text: "ADD"; color: Theme.textDim
-                            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                         }
 
                         Rectangle {
@@ -999,7 +999,7 @@ Item {
                                 verticalAlignment: TextInput.AlignVCenter
                                 clip: true; selectByMouse: true
                                 color: Theme.text
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 onTextChanged: page.layoutQuery = text
 
                                 // Esc leaves the field, hands focus back to the settings
@@ -1019,7 +1019,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "SEARCH LANGUAGE OR LAYOUT"
                                 color: Theme.textDim
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                             }
                         }
                     }
@@ -1054,7 +1054,7 @@ Item {
                                         elide: Text.ElideRight
                                         text: layoutRow.modelData.name
                                         color: Theme.text
-                                        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
 
                                     Text {
@@ -1063,7 +1063,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: layoutRow.modelData.code
                                         color: Theme.textDim
-                                        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
 
                                     MouseArea {
@@ -1095,7 +1095,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: page.devicesKnown
                     text: page.touchpadNames.length === 0 ? "NO TOUCHPAD DETECTED" : page.touchpadNames[0]
-                    color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                    color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                 }
             }
 

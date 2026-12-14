@@ -7,7 +7,7 @@ Button {
     property real fillOpacity: -1
     property bool selected: false
     required property int cornerRadius
-    font.family: "Monocraft"
+    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
     horizontalPadding: 11
     implicitHeight: 30
     contentItem: Text {

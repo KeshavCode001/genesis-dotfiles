@@ -86,7 +86,7 @@ ScrollView {
                 text: page.dockState?.options.pins ?? ""
                 color: Theme.text
                 selectByMouse: true
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 onAccepted: page.dockState?.setOption("pins", text)
                 background: Rectangle { color: Theme.alpha(Theme.bg, 0.6); border.color: Theme.border }
             }

@@ -14,5 +14,6 @@ async function refresh() {
 }
 
 document.addEventListener("visibilitychange", refresh);
-window.setInterval(refresh, 2500);
+window.addEventListener("focus", refresh);
+window.setInterval(() => { if (!document.hidden) refresh(); }, 1000);
 refresh();

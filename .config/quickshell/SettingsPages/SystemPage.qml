@@ -8,7 +8,7 @@ Item {
     id: page
 
     // ── Config ────────────────────────────────────────────────
-    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string mono: Theme.fontFamily
     readonly property int hardwareLabelSize: Theme.textSizeGroup
     readonly property int hardwareTextSize: Theme.textSizeGroup
     readonly property int rightMargin: 10
@@ -291,14 +291,14 @@ Item {
         Text {
             text: icon + "  " + label
             color: Theme.textDim
-            font.family: page.mono
+            font.family: page.mono; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeSmall
             font.letterSpacing: 2
         }
         Text {
             text: value
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeGroup
             elide: Text.ElideRight
             width: 500
@@ -331,7 +331,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: block.label
                 color: Theme.textDim
-                font.family: page.mono
+                font.family: page.mono; font.weight: Theme.fontWeight
                 font.pixelSize: page.hardwareLabelSize
                 font.letterSpacing: 2
             }
@@ -347,7 +347,7 @@ Item {
                 horizontalAlignment: Text.AlignLeft
                 text: block.valueText
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: page.hardwareTextSize
                 elide: Text.ElideRight
             }
@@ -363,7 +363,7 @@ Item {
                     Text {
                         text: modelData
                         color: Theme.text
-                        font.family: page.mono
+                        font.family: page.mono; font.weight: Theme.fontWeight
                         font.pixelSize: Theme.textSizeGroup
                     }
                 }
@@ -520,7 +520,7 @@ Process {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "SYSTEM"
                     color: Theme.text
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeTitle
                     font.letterSpacing: 3
                 }
@@ -530,7 +530,7 @@ Process {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.currentTime
                     color: Theme.text
-                    font.family: page.mono
+                    font.family: page.mono; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeTitle
                     font.letterSpacing: 1
                 }
@@ -600,7 +600,7 @@ Process {
                         anchors { right: parent.right; bottom: parent.bottom }
                         text: "✎"
                         color: Theme.textDim
-                        font.family: page.mono
+                        font.family: page.mono; font.weight: Theme.fontWeight
                         font.pixelSize: Theme.textSizeGroup
                         opacity: btnArea.containsMouse ? 0.9 : (hoverArea.containsMouse ? 0.8 : 0.1)
                         Behavior on opacity { NumberAnimation { duration: 150 } }

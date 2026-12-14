@@ -9,7 +9,7 @@ Item {
     property bool compact: false
 
     // ── Config ────────────────────────────────────────────────
-    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string mono: Theme.fontFamily
     readonly property int rightMargin: compact ? 0 : 10
 
     // ── State ─────────────────────────────────────────────────
@@ -169,7 +169,7 @@ Item {
             id: label
             text: btn.text
             color: area.containsMouse && btn.clickable ? btn.hoverColor : btn.baseColor
-            font.family: page.mono
+            font.family: page.mono; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeSmall
             font.letterSpacing: 2
         }
@@ -200,7 +200,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: head.label
             color: Theme.textDim
-            font.family: page.mono
+            font.family: page.mono; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeGroup
             font.letterSpacing: 2
         }
@@ -214,7 +214,7 @@ Item {
                 head.width - labelText.implicitWidth - badgeRow.implicitWidth - 40))
             text: head.info
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeGroup
             elide: Text.ElideRight
         }
@@ -230,7 +230,7 @@ Item {
                 Text {
                     text: modelData
                     color: Theme.text
-                    font.family: page.mono
+                    font.family: page.mono; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeGroup
                 }
             }
@@ -262,7 +262,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: empty.title
                 color: Theme.textDim
-                font.family: page.mono
+                font.family: page.mono; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeGroup
                 font.letterSpacing: 2
             }
@@ -270,7 +270,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: empty.hint
                 color: Theme.textFaint
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeSmall
                 visible: empty.hint !== ""
             }
@@ -353,7 +353,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "BLUETOOTH"
                     color: Theme.text
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeTitle
                     font.letterSpacing: 3
                 }
@@ -363,7 +363,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.statusText
                     color: Theme.accent
-                    font.family: page.mono
+                    font.family: page.mono; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeSmall
                     font.letterSpacing: 1
                     elide: Text.ElideLeft
@@ -475,7 +475,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 color: Theme.accentSolid
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeSmall
             }
 
@@ -553,7 +553,7 @@ Item {
                                 visible: card.modelData.batteryAvailable
                                 text: Math.round(card.modelData.battery * 100) + "%"
                                 color: Theme.text
-                                font.family: page.mono
+                                font.family: page.mono; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeGroup
                             }
 
@@ -599,7 +599,7 @@ Item {
                                 text: card.modelData.name || card.modelData.address
                                 elide: Text.ElideRight
                                 color: Theme.text
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeGroup
                             }
 
@@ -608,7 +608,7 @@ Item {
                                 text: page.deviceSubtitle(card.modelData)
                                 elide: Text.ElideRight
                                 color: card.isConnected ? Theme.accent : Theme.textDim
-                                font.family: page.mono
+                                font.family: page.mono; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeSmall
                                 font.letterSpacing: 1
                             }

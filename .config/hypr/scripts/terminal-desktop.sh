@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Start TermOS only through an explicit desktop launch action.
+[[ ${1:-} == --open ]] || exit 0
+
 style=$(qs ipc call theme themeTypeName 2>/dev/null || true)
 if [[ "$style" == minimal || "$style" == sekai ]]; then
     exec qs ipc call theme setThemeType terminal

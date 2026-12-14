@@ -17,7 +17,74 @@ def write(path, text):
         path.write_text(text)
 
 
-asura, serpantinum = map(Path, sys.argv[1:])
+def sync_typography(asura, serpantinum):
+    settings_dir = Path(__file__).resolve().parent
+    write(asura / "Asura/GenesisTypography.qml", (settings_dir / "GenesisTypography.qml").read_text())
+    registry = asura / "Asura/qmldir"
+    entry = "singleton GenesisTypography 1.0 GenesisTypography.qml"
+    source = registry.read_text()
+    if entry not in source.splitlines():
+        write(registry, source.rstrip() + "\n" + entry + "\n")
+
+    for component in (asura / "Modules").rglob("*.qml"):
+        source = component.read_text()
+        themed = re.sub(
+            r'font.family:\s*"(?:Monocraft|Google Sans[^"]*|GeistMono Nerd Font Propo|JetBrains(?:Mono Nerd Font Propo| Mono)|monospace|sans-serif)"',
+            "font.family: GenesisText.GenesisTypography.family; font.styleName: GenesisText.GenesisTypography.styleName",
+            source)
+        if component.is_relative_to(asura / "Modules/Bar/Menus"):
+            themed = re.sub(r'(?m)^( +)family: "(?:GeistMono Nerd Font Propo|Google Sans|Monocraft)"',
+                            r'\1family: GenesisText.GenesisTypography.family; styleName: GenesisText.GenesisTypography.styleName', themed)
+            # Bind implicit text defaults too, leaving symbol glyphs alone.
+            def bind_label(match):
+                block = match[0]
+                if re.search(r'\b(?:family|font|styleName)\s*:|[\ue000-\uf8ff\U000f0000-\U0010ffff]', block):
+                    return block
+                return block.replace('{', '{\n' + match[1] + '    font.family: GenesisText.GenesisTypography.family; font.styleName: GenesisText.GenesisTypography.styleName', 1)
+            themed = re.sub(r'(?ms)^( +)(?:contentItem: )?Text(?:Input|Field|Edit|Area)? \{\n.*?^\1\}', bind_label, themed)
+        if themed != source:
+            namespace = "import qs.Asura as GenesisText\n"
+            if namespace not in themed:
+                themed = themed.replace("import QtQuick\n", "import QtQuick\n" + namespace, 1)
+            if namespace in themed:
+                write(component, themed)
+
+    # The launcher paints its own caret at the animated character positions.
+    launcher = asura / "Modules/Launcher/AppLauncher.qml"
+    source = launcher.read_text()
+    if "cursorDelegate: Item" not in source:
+        write(launcher, source.replace("cursorVisible: false", "cursorVisible: false\n                            cursorDelegate: Item { visible: false }", 1))
+
+    backend = serpantinum / "singletons/theme/ThemeBackend.qml"
+    source = backend.read_text()
+    source = replace(source, '    property string fontFamily: "Adwaita Mono"',
+                     '    property string fontFamily: "Adwaita Mono"\n'
+                     '    property string genesisFontStyle: ""')
+    source = replace(source, '        if (themeConfig.fontFamily !== undefined) {',
+                     '        root.genesisFontStyle = Number(themeConfig.genesisFontWeight ?? 400) >= 700 ? "Bold" : "";\n'
+                     '        if (themeConfig.fontFamily !== undefined) {')
+    write(backend, source)
+    for component in (serpantinum / "quickactions").rglob("*.qml"):
+        source = component.read_text()
+        themed = source.replace('font.family: "Monocraft"', "font.family: ThemeBackend.fontFamily")
+        themed = themed.replace('? "Monocraft" : ThemeBackend.iconFont',
+                                '? ThemeBackend.fontFamily : ThemeBackend.iconFont')
+        themed = re.sub(r'(font\.family: ThemeBackend\.fontFamily)(?!; font\.styleName|[\w.])',
+                        r'\1; font.styleName: ThemeBackend.genesisFontStyle', themed)
+        themed = re.sub(
+            r'(?m)^( +)(font.family: genesisConsoleHeader.terminal \? ThemeBackend.fontFamily : ThemeBackend.iconFont)$(?!\n +font.styleName:)',
+            r'\1\2\n\1font.styleName: genesisConsoleHeader.terminal ? ThemeBackend.genesisFontStyle : ""', themed)
+        themed = re.sub(
+            r'(?m)^( +)(font.family: genesisConsoleHeader.terminal \? ThemeBackend.fontFamily : ThemeBackend.iconFont)$(?!\n +font.styleName:)',
+            r'\1\2\n\1font.styleName: genesisConsoleHeader.terminal ? ThemeBackend.genesisFontStyle : ""', themed)
+        write(component, themed)
+
+
+asura, serpantinum = map(Path, sys.argv[1:3])
+if sys.argv[3:] == ["--typography-only"]:
+    sync_typography(asura, serpantinum)
+    raise SystemExit(0)
+
 # Genesis restores the session wallpaper and owns the wallpaper picker.
 config_qml = asura / "Asura/Config.qml"
 config_source = config_qml.read_text()
@@ -41,6 +108,7 @@ modules = asura / "Modules"
 picker = (modules / "WallpaperSelector.qml").read_text()
 picker = replace(picker, '    property string appliedWallpaperUrl: ""', '''    property string appliedWallpaperUrl: ""
     property real fillOpacity: -1
+    property bool genesisTerminal: false
     property url genesisFolder
     property string genesisActiveWallpaper
     signal genesisWallpaperSelected(url wallpaper)''')
@@ -94,6 +162,14 @@ picker = picker.replace("                OpacityMask {",
                 }
 
                 OpacityMask {""", 1)
+picker = re.sub(r'(?m)^( +radius: )(\d+)$', r'\1root.genesisTerminal ? 0 : \2', picker)
+picker = picker.replace('text: qsTr("Search wallpapers...")',
+                        'text: root.genesisTerminal ? "> find wallpaper..." : qsTr("Search wallpapers...")')
+picker = picker.replace('border.color: "light gray"', 'border.color: root.genesisTerminal ? root.primary : "light gray"')
+picker = picker.replace('text: fileName', 'text: root.genesisTerminal ? "[ " + fileName + " ]" : fileName')
+picker = picker.replace('return [searchQuery + ".png"',
+    'if (root.genesisTerminal) return ["png", "jpg", "jpeg", "webp"].map(ext => searchQuery + "." + ext);\n            return [searchQuery + ".png"')
+picker = picker.replace('result.push(base);', 'if (!root.genesisTerminal || /[.](png|jpe?g|webp)$/i.test(base)) result.push(base);')
 write(modules / "GenesisWallpaperSelector.qml", picker)
 
 control_dir = modules / "Bar/Menus/ControlPanel"
@@ -232,26 +308,23 @@ def overview_surfaces(source):
 
 dashboard_text = replace(dashboard_text, "                id: genesisAlbumPanel",
     "                id: genesisAlbumPanel\n                visible: !root.genesisMinimal")
+# Rebuild this generated block once, including when upgrading a patched shell.
+dashboard_text = re.sub(r"(?ms)^ {12}GenesisVinyl \{\n.*?^ {12}\}\n", "", dashboard_text)
 dashboard_text = replace(dashboard_text, "            ColumnLayout {\n                id: genesisAlbumPanel", """            GenesisVinyl {
                 visible: root.genesisMinimal
                 Layout.alignment: Qt.AlignHCenter
-                Layout.preferredWidth: 210
-                Layout.preferredHeight: 210
+                Layout.preferredWidth: 230
+                Layout.preferredHeight: 230
                 artwork: root.artUrl
                 playing: root.isPlaying
                 player: root.player
                 accent: root.color1
                 surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)
+                labelSurface: root.genesisFill(root.surfaceContainer)
+                foreground: root.textBright
             }
             ColumnLayout {
                 id: genesisAlbumPanel""")
-dashboard_text = replace(dashboard_text,
-    "                Layout.preferredWidth: 210\n                Layout.preferredHeight: 210\n                artwork: root.artUrl",
-    "                Layout.preferredWidth: 230\n                Layout.preferredHeight: 230\n                artwork: root.artUrl")
-dashboard_text = replace(dashboard_text, "                surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)",
-    "                surface: root.genesisFill(Colors.cfg.surfaceContainerLowest)\n"
-    "                labelSurface: root.genesisFill(root.surfaceContainer)\n"
-    "                foreground: root.textBright")
 dashboard_text = replace(dashboard_text, 'import qs.Services', 'import qs.Services\nimport "../../../.."')
 dashboard_text = re.sub(r"(?m)^( +genesisTerminal: root\.genesisTerminal\n)(?! +genesisMinimal:)",
                         r"\1                    genesisMinimal: root.genesisMinimal\n                    genesisOpacity: root.genesisOpacity\n", dashboard_text)
@@ -331,9 +404,14 @@ launcher_source = launcher_source.replace(
     "event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)",
     "!root.genesisOpacityPicker && event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)")
 launcher_source = replace(launcher_source, "    property real uiScale: 1.1",
-    '    property real uiScale: 1.1\n    property string genesisFontFamily: "Monocraft"')
+    '    property real uiScale: 1.1\n    property string genesisFontFamily: "Roboto Serif"\n    property int genesisFontWeight: Font.Bold')
 launcher_source = re.sub(r'(?m)(family: )"(?:Google Sans|Monocraft)"',
                          r"\1root.genesisFontFamily", launcher_source)
+launcher_source = re.sub(r'(?m)^( +)(font\.)?family: root\.genesisFontFamily$',
+                         r"\g<0>\n\1\2weight: root.genesisFontWeight", launcher_source)
+launcher_source = re.sub(
+    r'(?m)^ +(?:font\.)?weight: root\.genesisFontWeight\n(?=(?: *font\.pixelSize:[^\n]*\n)? *(?:font\.)?(?:weight|bold):)',
+    "", launcher_source)
 write(app_launcher, launcher_source)
 
 notifications = modules / "Bar/Menus/ControlPanel/NotificationsTab.qml"
@@ -511,7 +589,8 @@ source = replace(source, """                                            text: fl
 source = replace(source, """                                            font.family: ThemeBackend.iconFont
                                             font.pixelSize: floatingWidget.s(14)
                                             font.bold: true
-                                            color: barPill.isHovered""", """                                            font.family: genesisConsoleHeader.terminal ? "Monocraft" : ThemeBackend.iconFont
+                                            color: barPill.isHovered""", """                                            font.family: genesisConsoleHeader.terminal ? ThemeBackend.fontFamily : ThemeBackend.iconFont
+                                            font.styleName: genesisConsoleHeader.terminal ? ThemeBackend.genesisFontStyle : ""
                                             font.pixelSize: floatingWidget.s(14)
                                             font.bold: true
                                             color: barPill.isHovered""")
@@ -542,12 +621,7 @@ source = replace(source, 'id: highlightGlass\n                                  
     'id: highlightGlass\n                                    visible: !genesisConsoleHeader.terminal\n                                    anchors.fill: parent')
 write(floating, source)
 
-for component in modules.rglob("*.qml"):
-    text = component.read_text()
-    themed = re.sub(
-        r'font.family:\s*"(?:Google Sans[^"]*|GeistMono Nerd Font Propo|JetBrains(?:Mono Nerd Font Propo| Mono)|monospace|sans-serif)"',
-        'font.family: "Monocraft"', text)
-    write(component, themed)
+sync_typography(asura, serpantinum)
 
 registry = serpantinum / "qmldir"
 source = registry.read_text()

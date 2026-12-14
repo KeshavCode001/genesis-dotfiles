@@ -144,7 +144,7 @@ ScrollView {
         width: parent.width
         wrapMode: Text.WordWrap
         color: Theme.textDim
-        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
     }
 
     component Card: Rectangle {
@@ -273,7 +273,7 @@ ScrollView {
             elide: Text.ElideRight
             text: sl.label
             color: Theme.textDim
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
         }
 
         Text {
@@ -281,7 +281,7 @@ ScrollView {
             anchors.right: parent.right; y: 0
             text: (sl.shownValue * sl.displayScale).toFixed(sl.decimals) + sl.unit
             color: Theme.accent2
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
         }
 
         Rectangle {
@@ -349,7 +349,7 @@ ScrollView {
             id: lbl
             text: ch.label
             color: Theme.textDim
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
         }
 
         Flow {
@@ -377,7 +377,7 @@ ScrollView {
         placeholderTextColor: Theme.textDim
         selectionColor: Theme.accent
         selectedTextColor: Theme.bg
-        font.family: Theme.fontFamily
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
         font.pixelSize: Theme.textSizeBody
         selectByMouse: true
         padding: 5
@@ -389,7 +389,7 @@ ScrollView {
     }
 
     component SettingCombo: ComboBox {
-        font.family: Theme.fontFamily
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
         font.pixelSize: Theme.textSizeBody
         palette.base: Theme.bg
         palette.window: Theme.bg
@@ -714,7 +714,7 @@ ScrollView {
                         Layout.minimumWidth: 45
                         text: item.modelData[1].toUpperCase()
                         color: Theme.textDim
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         font.pixelSize: Theme.textSizeBody
                         font.letterSpacing: 1
                         elide: Text.ElideRight
@@ -739,7 +739,7 @@ ScrollView {
                         Layout.preferredWidth: 16
                         horizontalAlignment: Text.AlignHCenter
                         color: Theme.accent2
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         font.pixelSize: Theme.textSizeSmall
                         text: page.orderLabel(item.moduleId)
                     }

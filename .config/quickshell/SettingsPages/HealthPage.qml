@@ -59,7 +59,7 @@ ScrollView {
             text: page.result
             visible: text !== ""
             wrapMode: Text.Wrap
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             color: Theme.text
         }
         Repeater {
@@ -73,7 +73,7 @@ ScrollView {
                     Label {
                         Layout.fillWidth: true
                         text: card.modelData.name + "  ·  " + (card.modelData.healthy ? "Ready" : "Check")
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         color: card.modelData.healthy ? Theme.accent : Theme.text
                     }
                     BarPage.SmallButton {
@@ -92,7 +92,7 @@ ScrollView {
                     width: parent.width
                     text: card.modelData.detail
                     wrapMode: Text.Wrap
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                     color: Theme.text
                 }
             }

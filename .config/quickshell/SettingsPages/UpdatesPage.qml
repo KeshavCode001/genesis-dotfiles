@@ -375,7 +375,7 @@ Item {
                 visible: ur.detail.length > 0
                 text: ur.detail
                 color: ur.attention ? Theme.accent2 : Theme.textDim
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
             }
         }
 
@@ -389,7 +389,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.countLabel(ur.count)
                 color: page.countColor(ur.count)
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
             }
 
             SmallButton {
@@ -433,7 +433,7 @@ Item {
 
             Text {
                 text: "UPDATES"; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.border }
@@ -540,7 +540,7 @@ Item {
                             text: page.dotfilesBehind + " behind, " + page.dotfilesAhead
                                   + " ahead of upstream. The updater will reconcile this automatically."
                             color: Theme.textDim
-                            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
                         }
                     }
 
@@ -586,7 +586,7 @@ Item {
                     visible: page.statusText.length > 0
                     text: page.statusText
                     color: Theme.accent2
-                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
                 }
             }
         }
@@ -615,7 +615,7 @@ Item {
             wrapMode: Text.WordWrap
             text: page.tipText
             color: Theme.text
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
         }
     }
 

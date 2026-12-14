@@ -7,7 +7,7 @@ Item {
     property bool compact: false
 
     // ── Config ────────────────────────────────────────────────
-    readonly property string mono: "JetBrainsMono Nerd Font"
+    readonly property string mono: Theme.fontFamily
     readonly property int rightMargin: compact ? 0 : 10
 
     // ── State ─────────────────────────────────────────────────
@@ -126,7 +126,7 @@ Item {
             id: label
             text: btn.text
             color: area.containsMouse && btn.clickable ? btn.hoverColor : btn.baseColor
-            font.family: page.mono
+            font.family: page.mono; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeSmall
             font.letterSpacing: 2
         }
@@ -157,7 +157,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: head.label
             color: Theme.textDim
-            font.family: page.mono
+            font.family: page.mono; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeGroup
             font.letterSpacing: 2
         }
@@ -171,7 +171,7 @@ Item {
                 head.width - labelText.implicitWidth - badgeRow.implicitWidth - 40))
             text: head.info
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeGroup
             elide: Text.ElideRight
         }
@@ -187,7 +187,7 @@ Item {
                 Text {
                     text: modelData
                     color: Theme.text
-                    font.family: page.mono
+                    font.family: page.mono; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeGroup
                 }
             }
@@ -218,7 +218,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: empty.title
                 color: Theme.textDim
-                font.family: page.mono
+                font.family: page.mono; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeGroup
                 font.letterSpacing: 2
             }
@@ -564,7 +564,7 @@ Item {
                 visible: !page.compact
                 text: "NETWORK"
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeTitle
                 font.letterSpacing: 3
             }
@@ -658,7 +658,7 @@ Item {
                 wrapMode: Text.WordWrap
                 text: page.connecting ? "CONNECTING…" : page.statusMsg
                 color: page.connecting ? Theme.accent : Theme.danger
-                font.family: page.mono
+                font.family: page.mono; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeSmall
                 font.letterSpacing: 1
             }
@@ -735,7 +735,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: entry.modelData.signal + "%"
                                     color: Theme.text
-                                    font.family: page.mono
+                                    font.family: page.mono; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeGroup
                                 }
 
@@ -774,7 +774,7 @@ Item {
                                     text: entry.modelData.ssid
                                     elide: Text.ElideRight
                                     color: Theme.text
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeGroup
                                 }
 
@@ -783,7 +783,7 @@ Item {
                                     text: page.networkSubtitle(entry.modelData)
                                     elide: Text.ElideRight
                                     color: entry.modelData.connected ? Theme.accent : Theme.textDim
-                                    font.family: page.mono
+                                    font.family: page.mono; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeSmall
                                     font.letterSpacing: 1
                                 }
@@ -810,7 +810,7 @@ Item {
                                     anchors.fill: parent
                                     anchors.margins: 8
                                     color: Theme.text
-                                    font.family: page.mono
+                                    font.family: page.mono; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeGroup
                                     echoMode: TextInput.Password
                                     focus: page.pendingSsid === entry.modelData.ssid

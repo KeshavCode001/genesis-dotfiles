@@ -13,7 +13,7 @@ ScrollView {
 
     component LabelText: Text {
         color: Theme.textDim
-        font.family: Theme.fontFamily
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
         font.pixelSize: Theme.textSizeBody
         font.letterSpacing: 1
     }
@@ -295,7 +295,7 @@ ScrollView {
                                         LabelText { text: fieldRow.modelData[0]; Layout.preferredWidth: 230; wrapMode: Text.Wrap }
                                         Controls.TextField {
                                             Layout.fillWidth: true
-                                            font.family: Theme.fontFamily
+                                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                             color: Theme.text
                                             text: page.widgetState?.settings[section.widget]?.[fieldRow.modelData[1]] ?? ""
                                             background: Rectangle { radius: Theme.radius; color: "transparent"; border.color: Theme.border }

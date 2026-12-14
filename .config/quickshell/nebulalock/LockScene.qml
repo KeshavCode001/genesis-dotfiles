@@ -184,7 +184,8 @@ FocusScope {
 
     Image {
         anchors.fill: parent
-        source: "file://" + scene.cache + "/rofi-wallpaper"
+        source: "file://" + (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config")
+            + "/hypr/lock_wallpaper"
         cache: false
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

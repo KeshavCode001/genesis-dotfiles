@@ -50,7 +50,7 @@ QtObject {
     property string themeType: "minimal"
     property var themeTypes: ({})
     property var themeOverrides: ({})
-    readonly property var themeVariant: themeTypes[themeType]
+    readonly property var themeVariant: themeType !== "minimal" && themeTypes[themeType]
         ? Object.assign({}, themeTypes[themeType], themeOverrides[themeType] ?? {}, {radius: radius}) : null
     readonly property real windowOpacity: themeOverrides[themeType]?.opacity ?? themeVariant?.opacity ?? 1
 
@@ -96,16 +96,14 @@ QtObject {
 
     property FileView typesFile: FileView {
         path: Quickshell.shellPath("theme-types.json")
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: root.themeTypes = JSON.parse(text())
     }
 
     function selectThemeType(value) {
-        if (value === themeType) {
-            if (value === "terminal") openTerminalDesktop()
-            return
-        }
+        if (value === themeType) return
         if (value !== "minimal" && !themeTypes[value]) return
-        pendingTerminalDesktop = value === "terminal"
         barThemeEntry = value === "sekai" ? "enter-sekai" : value === "terminal" ? "enter-terminal" : "enter-minimal"
         themeType = value
         barThemeDirty = true
@@ -117,7 +115,8 @@ QtObject {
     property real tiltStrength: 7
     property real settingsScale: 1.0
     property int shellAnimationFps: 144
-    readonly property string fontFamily: "Monocraft"
+    readonly property string fontFamily: themeTypes[themeType]?.fontFamily ?? "Roboto Serif"
+    readonly property int fontWeight: themeTypes[themeType]?.fontWeight ?? 700
     property string iconFont: "JetBrainsMono Nerd Font"
     property FontLoader tablerLoader: FontLoader {
     source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/fonts/TablerIconsBar.ttf"
@@ -265,40 +264,24 @@ QtObject {
             Quickshell.env("HOME") + "/.config/43pr/bin/theme.py", "update-auto-mode"])
     }
 
-    function refreshQutebrowser() {
-        Quickshell.execDetached(["sh", "-c",
-            "hyprctl -j clients | jq -e 'any(.[]; .class | ascii_downcase | contains(\"qutebrowser\"))' >/dev/null "
-            + "&& exec qutebrowser :config-source"])
-    }
-
     function openTerminalDesktop() {
-        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/terminal-desktop.sh"])
+        Quickshell.execDetached(["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/terminal-desktop.sh", "--open"])
     }
 
-    property bool pendingTerminalDesktop: false
     property bool barThemeDirty: false
     property string barThemeEntry: ""
     property bool windowStyleDirty: false
-    property string browserTheme: ""
 
     property FileView hubFile: FileView {
         path: Quickshell.env("HOME") + "/.config/quickshell/state/hub.json"
         printErrors: false
         onSaved: {
-            if (root.pendingTerminalDesktop) {
-                root.pendingTerminalDesktop = false
-                root.openTerminalDesktop()
-            }
             if (root.windowStyleDirty) {
                 root.windowStyleDirty = false
                 Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/waybar/configure.py", "window-style"])
             }
             if (!root.barThemeDirty) return
             root.barThemeDirty = false
-            if (root.browserTheme !== root.themeType) {
-                root.browserTheme = root.themeType
-                root.refreshQutebrowser()
-            }
             const mode = root.barThemeEntry || "refresh"
             root.barThemeEntry = ""
             Quickshell.execDetached(["sh", "-c", 'python3 "$HOME/.config/waybar/configure.py" "$1"; exec python3 "$HOME/.config/43pr/bin/theme.py" apply', "waybar-theme", mode])

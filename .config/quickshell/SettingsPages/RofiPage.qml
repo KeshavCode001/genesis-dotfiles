@@ -166,7 +166,7 @@ ScrollView {
                         text: page.settings[modelData[0]] ?? ""
                         maximumLength: 120
                         color: Theme.text
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         onTextEdited: page.change(modelData[0], text)
                         background: Rectangle { color: Theme.alpha(Theme.bg, 0.65); border.color: Theme.border }
                     }

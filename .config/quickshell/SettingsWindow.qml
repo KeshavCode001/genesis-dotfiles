@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Controls
 import "SettingsPages"
 
 Scope {
@@ -726,6 +727,7 @@ Scope {
                             Text {
                                 text: "●"
                                 font.family: Theme.fontFamily
+                                font.weight: Theme.fontWeight
                                 font.pixelSize: 8
                                 color: Theme.textDim
                                 anchors.verticalCenter: parent.verticalCenter
@@ -734,6 +736,7 @@ Scope {
                             Text {
                                 text: "●"
                                 font.family: Theme.fontFamily
+                                font.weight: Theme.fontWeight
                                 font.pixelSize: 8
                                 color: Theme.textDim
                                 anchors.verticalCenter: parent.verticalCenter
@@ -742,6 +745,7 @@ Scope {
                             Text {
                                 text: "●"
                                 font.family: Theme.fontFamily
+                                font.weight: Theme.fontWeight
                                 font.pixelSize: 8
                                 color: Theme.textDim
                                 anchors.verticalCenter: parent.verticalCenter
@@ -756,6 +760,7 @@ Scope {
                         text: "Settings"
                         color: Theme.text
                         font.family: Theme.fontFamily
+                        font.weight: Theme.fontWeight
                         font.pixelSize: 16
                     }
                     Text {
@@ -904,6 +909,7 @@ Scope {
                                             enabled: !root.sidebarCollapsed
                                             color: Theme.text
                                             font.family: Theme.fontFamily
+                                            font.weight: Theme.fontWeight
                                             font.pixelSize: 12
                                             selectByMouse: true
 
@@ -1060,6 +1066,7 @@ Scope {
                                                 width: Math.max(0, parent.width - x - 8)
                                                 elide: Text.ElideRight
                                                 font.family: Theme.fontFamily
+                                                font.weight: Theme.fontWeight
                                                 font.pixelSize: 13
                                                 color: isSelected ? Theme.bg : Theme.textDim
                                             }
@@ -1127,7 +1134,9 @@ Scope {
                         }
 
                         // ---- page area: one page loaded at a time ----
-                        Item {
+                        Control {
+                            font.family: Theme.fontFamily
+                            font.weight: Theme.fontWeight
                             width: parent.width - sidebar.width - 29
                             height: parent.height
                             clip: true

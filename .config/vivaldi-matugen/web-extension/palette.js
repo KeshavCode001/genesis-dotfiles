@@ -5,7 +5,7 @@ let pending;
 
 async function readPalette() {
     if (pending) return pending;
-    if (Date.now() - lastRead < 2000) return palette;
+    if (Date.now() - lastRead < 750) return palette;
 
     pending = (async () => {
         lastRead = Date.now();
@@ -19,7 +19,9 @@ async function readPalette() {
             const text = css.match(/--colorFg:\s*(#[0-9a-f]{6})\b/i)?.[1];
             const mode = css.match(/--genesis-desktop-mode:\s*(terminal|sekai|minimal)\b/)?.[1] ?? "minimal";
             const accent = css.match(/--colorAccentBg:\s*(#[0-9a-f]{6})\b/i)?.[1];
-            if (background && text) palette = {background, text, mode, accent};
+            const font = css.match(/--genesis-font-family:\s*"([\w ]+)"/)?.[1];
+            const fontWeight = Number(css.match(/--genesis-font-weight:\s*(400|700)\b/)?.[1]);
+            if (background && text) palette = {background, text, mode, accent, font, fontWeight};
         }
         return palette;
     })().catch(() => palette).finally(() => { pending = undefined; });

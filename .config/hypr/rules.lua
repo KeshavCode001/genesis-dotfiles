@@ -13,18 +13,19 @@ if barConfig then
     bottomBar = barConfig:read("*a"):match('"position"%s*:%s*"bottom"') ~= nil
     barConfig:close()
 end
-local terminalShell = false
+local fadeLauncher = false
 local shellState = io.open(os.getenv("HOME") .. "/.config/quickshell/state/hub.json", "r")
 if shellState then
-    terminalShell = shellState:read("*a"):match('"themeType"%s*:%s*"terminal"') ~= nil
+    local profile = shellState:read("*a"):match('"themeType"%s*:%s*"([^"]+)"')
+    fadeLauncher = profile == "terminal" or profile == "sekai"
     shellState:close()
 end
 hl.layer_rule({
     match = { namespace = "^rofi$" },
     blur = rofiBlur == nil or rofiBlur(),
     ignore_alpha = 0.05,
-    no_anim = terminalShell,
-    animation = rofiSlide == "slide-bottom" and "slide bottom"
+    no_anim = false,
+    animation = fadeLauncher and "fade" or rofiSlide == "slide-bottom" and "slide bottom"
         or (rofiSlide == "bar" or rofiSlide == true) and (bottomBar and "slide bottom" or "slide top") or nil,
 })
 

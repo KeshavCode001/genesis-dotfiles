@@ -150,7 +150,7 @@ bind("CTRL + mouse_up", workspaceScroll, { non_consuming = true })
 bind("CTRL + mouse_down", workspaceScroll, { non_consuming = true })
 
 bind(mainMod .. " + " .. terminal_key,      hl.dsp.exec_cmd(terminal))
-bind(mainMod .. " + CTRL + Return", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/terminal-desktop.sh"))
+bind(mainMod .. " + CTRL + Return", hl.dsp.exec_cmd("bash ~/.config/hypr/scripts/terminal-desktop.sh --open"))
 -- While TermOS owns focus, send workspace keys to its internal workspace manager.
 hl.define_submap("genesis-terminal", function()
     local target = "class:^io[.]genesis[.]termos$"

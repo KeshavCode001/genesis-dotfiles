@@ -14,6 +14,7 @@ Item {
     required property color accent
     required property color ink
     property string typeface: "Monocraft"
+    property string typefaceStyle: ""
     property int textSize: 24
     property int textWeight: sekai ? Font.Black : Font.DemiBold
     property string localText: ""
@@ -203,7 +204,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: lyric.modelData.text
                 color: lyric.selected ? root.accent : root.ink
-                font.family: root.typeface
+                font.family: root.typeface; font.styleName: root.typefaceStyle
                 font.pixelSize: root.textSize
                 font.weight: root.textWeight
                 textFormat: Text.PlainText
@@ -260,7 +261,7 @@ Item {
         wrapMode: Text.WordWrap
         color: root.ink
         opacity: 0.7
-        font.family: root.typeface
+        font.family: root.typeface; font.styleName: root.typefaceStyle
         font.pixelSize: Math.min(root.textSize, 16)
     }
 

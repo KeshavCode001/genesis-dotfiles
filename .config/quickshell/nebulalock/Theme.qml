@@ -1,7 +1,21 @@
 pragma Singleton
 import QtQuick
+import Quickshell
+import Quickshell.Io
 
 QtObject {
+    id: root
+    property string desktopFont: "Roboto Serif"
+    property FileView paletteFile: FileView {
+        path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
+            + "/43pr/effective-palette.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                root.desktopFont = JSON.parse(text()).ui_font || "Roboto Serif"
+            } catch (e) {}
+        }
+    }
     readonly property QtObject lock: QtObject {
         readonly property color space: "#05050f"
         readonly property color star: "#e9e4ff"
@@ -24,7 +38,7 @@ QtObject {
         readonly property real starBright: 0.6
     }
     readonly property QtObject font: QtObject {
-        readonly property string family: "Monocraft"
+        readonly property string family: root.desktopFont
         readonly property string icons: "sans-serif"
         readonly property int small: 12
     }

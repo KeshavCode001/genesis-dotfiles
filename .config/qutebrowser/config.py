@@ -18,9 +18,7 @@ foreground = palette.get("qs_text", "#eceff4")
 accent = palette.get("qs_accent", "#eceff4")
 ink = palette.get("cursor_text", "#080808")
 
-c.fonts.default_family = ["Monocraft", "monospace"]
 c.fonts.default_size = "11pt"
-c.fonts.web.family.fixed = "Monocraft"
 c.tabs.padding = {"top": 5, "bottom": 5, "left": 8, "right": 8}
 c.tabs.favicons.show = "never"
 c.tabs.title.format = "{index}: {audio}{current_title}"
@@ -34,14 +32,28 @@ try:
 except (OSError, ValueError):
     desktop_theme = None
 
+try:
+    presets = json.loads((config_root / "quickshell/theme-types.json").read_text())
+    font = presets.get(desktop_theme, presets["minimal"])["fontFamily"]
+except (OSError, ValueError, KeyError):
+    font = "Roboto Serif"
+c.fonts.default_family = [font, "sans-serif"]
+for kind in ("standard", "sans_serif", "serif", "fixed"):
+    config.set(f"fonts.web.family.{kind}", font)
+font_styles = {str(config_root / "qutebrowser" / f"font-{mode}.css")
+               for mode in ("minimal", "terminal", "sekai")}
+font_style = config_root / "qutebrowser" / f"font-{desktop_theme if desktop_theme in ('terminal', 'sekai') else 'minimal'}.css"
+
 terminal_style = config_root / "vivaldi-matugen/web-extension/terminal.css"
 monochrome_style = config_root / "qutebrowser/monochrome.css"
-managed_styles = {str(terminal_style), str(monochrome_style)}
+managed_styles = {str(terminal_style), str(monochrome_style)} | font_styles
 stylesheets = [path for path in (c.content.user_stylesheets or []) if str(path) not in managed_styles]
-if terminal_style.is_file():
+if desktop_theme == "terminal" and terminal_style.is_file():
     stylesheets.append(str(terminal_style))
 if desktop_theme == "terminal" and monochrome_style.is_file():
     stylesheets.append(str(monochrome_style))
+if font_style.is_file():
+    stylesheets.append(str(font_style))
 c.content.user_stylesheets = stylesheets
 
 c.content.blocking.enabled = True

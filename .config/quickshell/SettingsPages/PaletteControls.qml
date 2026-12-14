@@ -59,7 +59,7 @@ Column {
             verticalAlignment: Text.AlignVCenter
             text: row.label
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeBody
             elide: Text.ElideRight
         }
@@ -170,7 +170,7 @@ Column {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData + "  " + root.colors[parent.modelData]
                         color: Theme.text
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         font.pixelSize: 10
                         width: parent.width - x - 3
                         elide: Text.ElideRight
@@ -185,7 +185,7 @@ Column {
             width: parent.width
             placeholderText: "Preset name"
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             background: Rectangle { color: Theme.alpha(Theme.bg, 0.6); border.color: Theme.border }
             onAccepted: if (text.trim()) root.apply(["new", text.trim(), "current"])
         }

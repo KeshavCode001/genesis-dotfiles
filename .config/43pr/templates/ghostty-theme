@@ -1,3 +1,5 @@
+font-family = {{ui_font}}
+font-style = {{ui_font_style}}
 background = {{app_bg}}
 foreground = {{fg}}
 cursor-color = {{cursor}}

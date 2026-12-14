@@ -302,7 +302,7 @@ Item {
         width: parent.width
         wrapMode: Text.WordWrap
         color: Theme.textDim
-        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
     }
 
     component Divider: Rectangle {
@@ -407,7 +407,7 @@ Item {
             id: lbl
             text: ch.label
             color: Theme.textDim
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
         }
 
         Flow {
@@ -449,7 +449,7 @@ Item {
             id: cyLabel
             text: cy.label
             color: Theme.textDim
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
         }
 
         SmallButton {
@@ -486,7 +486,7 @@ Item {
             Text {
                 anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                 text: "43PR TOP BAR"; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
             }
 
             SmallButton {

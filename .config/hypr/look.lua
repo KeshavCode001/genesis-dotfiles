@@ -6,23 +6,6 @@ if ok and type(c) == "table" then
 	colors = c
 end
 
-local home = os.getenv("HOME")
-local screenShader = home .. "/.config/hypr/scripts/screen-sharpen.frag"
-local cache = (os.getenv("XDG_CACHE_HOME") or home .. "/.cache") .. "/43pr"
-local levelFile = io.open(cache .. "/display-brightness", "r")
-if levelFile then
-    local level = levelFile:read("*n")
-    levelFile:close()
-    if level and level >= 5 and level < 100 then
-        local path = cache .. "/screen-brightness-" .. math.floor(level) .. ".frag"
-        local dimmedShader = io.open(path, "r")
-        if dimmedShader then
-            dimmedShader:close()
-            screenShader = path
-        end
-    end
-end
-
 hl.config({ render = { expand_undersized_textures = false } })
 hl.config({
 	general = {
@@ -43,7 +26,7 @@ hl.config({
 		layout = "dwindle",
 	},
 	decoration = {
-		screen_shader = screenShader,
+		screen_shader = "",
 		rounding = 8,
 		blur = {
 			enabled = true,

@@ -3,10 +3,6 @@
         --genesis-sekai-border: color-mix(in srgb, var(--genesis-sekai-accent, #d5a7f4) 65%, transparent);
     }
 
-    :root[data-genesis-sekai] :is(h1, h2, h3, button, input, select, textarea, kbd):not([class*="icon" i]) {
-        font-family: Monocraft, ui-monospace, monospace !important;
-    }
-
     :root[data-genesis-sekai] :is(a, button, input, select, textarea, [tabindex]):focus-visible {
         outline: 2px solid var(--genesis-sekai-accent, #d5a7f4) !important;
         outline-offset: 2px;

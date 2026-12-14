@@ -171,7 +171,12 @@ def load_settings(profile=None):
         "terminal": dict(position="center", width=580, height=7, fontSize=12,
                          rowPadding=7, spacing=2, scrollbar=False),
     }
-    return defaults | shared | appearance[profile] | profiles.get(profile, {})
+    settings = defaults | shared | appearance[profile] | profiles.get(profile, {})
+    if settings["followTheme"]:
+        themes = json.loads((root.parent / "quickshell/theme-types.json").read_text())
+        preset = themes[profile]
+        settings["font"] = preset["fontFamily"] + (" Bold" if preset["fontWeight"] == 700 else "")
+    return settings
 
 
 def application_background(settings):
@@ -383,7 +388,7 @@ listview {{ lines: {rows}; }}
         if side:
             anchor = "west" if bar["position"] == "left" else "east"
         animated = Path.home() / ".local/libexec/genesis/rofi"
-        if not side and settings["barSlide"] and animated.is_file():
+        if profile == "minimal" and not side and settings["barSlide"] and animated.is_file():
             command[0] = str(animated)
             environment["GENESIS_ROFI_REVEAL"] = edge
             if position == "bar":

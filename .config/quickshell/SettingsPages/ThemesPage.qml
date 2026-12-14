@@ -1081,7 +1081,7 @@ Item {
                       ? ("EDIT: " + (page.editId === "default" ? "MONOCHROME" : page.editId.toUpperCase()))
                       : "THEMES"
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeTitle
                 font.letterSpacing: 3
             }
@@ -1173,7 +1173,7 @@ Item {
                                 color: Theme.text
                                 selectByMouse: true
                                 maximumLength: 40
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeBody
                                 onAccepted: page.createTheme(text)
                                 onTextChanged: if (page.createMsg !== "") page.createMsg = ""
@@ -1186,7 +1186,7 @@ Item {
                                     visible: nameInput.text === "" && !nameInput.preeditText
                                     text: "theme name"
                                     color: Theme.alpha(Theme.textDim, 0.5)
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeBody
                                 }
                             }
@@ -1210,7 +1210,7 @@ Item {
                         width: parent.width
                         text: page.createMsg
                         color: "#ff5555"
-                        font.family: Theme.fontFamily
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                         font.pixelSize: Theme.textSizeBody
                         wrapMode: Text.WordWrap
                     }
@@ -1329,7 +1329,7 @@ Item {
                             color: Theme.text
                             selectByMouse: true
                             maximumLength: 40
-                            font.family: Theme.fontFamily
+                            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                             font.pixelSize: Theme.textSizeBody
                             onAccepted: page.saveProfile(text)
                             onTextChanged: if (page.profileMsg !== "") page.profileMsg = ""
@@ -1342,7 +1342,7 @@ Item {
                                 visible: profileNameInput.text === "" && !profileNameInput.preeditText
                                 text: "profile name"
                                 color: Theme.alpha(Theme.textDim, 0.5)
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeBody
                             }
                         }
@@ -1366,7 +1366,7 @@ Item {
                     width: parent.width
                     text: page.profileMsg
                     color: "#ff5555"
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeBody
                     wrapMode: Text.WordWrap
                 }
@@ -1507,7 +1507,7 @@ Item {
                     width: parent.width
                     text: page.loadError
                     color: Theme.accent
-                    font.family: Theme.fontFamily
+                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                     font.pixelSize: Theme.textSizeBody
                     wrapMode: Text.WordWrap
                 }
@@ -1573,7 +1573,7 @@ Item {
                                     anchors.topMargin: 6
                                     text: row.key
                                     color: Theme.text
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                     font.pixelSize: Theme.textSizeBody
                                     elide: Text.ElideRight
                                 }
@@ -1624,7 +1624,7 @@ Item {
                                         color: Theme.textDim
                                         selectByMouse: true
                                         maximumLength: 9
-                                        font.family: Theme.fontFamily
+                                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                         font.pixelSize: Theme.textSizeBody
                                         onEditingFinished: {
                                             if (page.isHex(text)) page.setColor(row.key, text)

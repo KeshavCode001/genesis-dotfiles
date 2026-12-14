@@ -202,7 +202,7 @@ Item {
             text: pb.label
             elide: Text.ElideRight
             color: pb.current ? Theme.accent : (pb.unavailable ? Theme.textDim : Theme.text)
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
         }
 
         Text {
@@ -212,7 +212,7 @@ Item {
             visible: pb.unavailable
             text: "UNPLUGGED"
             color: Theme.textDim
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall; font.letterSpacing: 1
         }
 
         MouseArea {
@@ -225,7 +225,7 @@ Item {
 
     component EmptyText: Text {
         color: Theme.textDim
-        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody; font.letterSpacing: 1
     }
 
     // Thin live level meter: fills with the node's current peak, empty when silent
@@ -284,7 +284,7 @@ Item {
             horizontalAlignment: Text.AlignRight
             text: dc.muted ? "MUTED" : (isFinite(dc.db) ? (dc.db > 0 ? "+" : "") + dc.db.toFixed(1) + " dB" : "-\u221e dB")
             color: dc.muted ? Theme.danger : Theme.text
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
         }
     }
 
@@ -400,7 +400,7 @@ Item {
 
             Text {
                 text: "AUDIO"; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.border }
@@ -429,7 +429,7 @@ Item {
                                 width: page.labelWidth
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "VOLUME"; color: Theme.text
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
                             }
 
                             Slider {
@@ -451,7 +451,7 @@ Item {
                                 horizontalAlignment: Text.AlignRight
                                 text: page.muted ? "MUTED" : Math.round(page.volume * 100) + "%"
                                 color: page.muted ? Theme.danger : Theme.text
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
                             }
 
                             DbControl {
@@ -524,7 +524,7 @@ Item {
                                 width: page.labelWidth
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "VOLUME"; color: Theme.text
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
                             }
 
                             Slider {
@@ -546,7 +546,7 @@ Item {
                                 horizontalAlignment: Text.AlignRight
                                 text: page.inputMuted ? "MUTED" : Math.round(page.inputVolume * 100) + "%"
                                 color: page.inputMuted ? Theme.danger : Theme.text
-                                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
                             }
 
                             DbControl {
@@ -606,7 +606,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: page.appStreams.length
                         color: Theme.textDim
-                        font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeSmall
+                        font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeSmall
                     }
                 }
 
@@ -637,7 +637,7 @@ Item {
                                     text: (streamRow.stream?.description || streamRow.stream?.name || "Unknown app").toUpperCase()
                                     elide: Text.ElideRight
                                     color: streamRow.streamMuted ? Theme.textDim : Theme.text
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Slider {
@@ -659,7 +659,7 @@ Item {
                                     horizontalAlignment: Text.AlignRight
                                     text: streamRow.streamMuted ? "MUTED" : Math.round(streamRow.streamVolume * 100) + "%"
                                     color: streamRow.streamMuted ? Theme.danger : Theme.text
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
                             }
                         }

@@ -63,6 +63,41 @@ Scope {
         }
     }
 
+    FileView {
+        id: reservation
+        property var geometry: ({ edge: "top", size: 0 })
+        path: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
+              + "/43pr/waybar/reservation.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { geometry = JSON.parse(text()) } catch (error) { console.warn(error) }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            readonly property string edge: reservation.geometry.edge
+            visible: barProcess.running && reservation.geometry.size > 0
+            color: "transparent"
+            mask: Region {}
+            implicitHeight: 1
+            implicitWidth: 1
+            anchors {
+                top: edge !== "bottom"
+                bottom: edge !== "top"
+                left: edge !== "right"
+                right: edge !== "left"
+            }
+            exclusionMode: ExclusionMode.Normal
+            exclusiveZone: reservation.geometry.size
+        }
+    }
+
     Process {
         id: barProcess
         running: root.loaded && root.desktopBarLoaded && root.activeBar === "waybar" && !root.usingIsland

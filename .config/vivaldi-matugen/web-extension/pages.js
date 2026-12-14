@@ -1,6 +1,35 @@
 let enabled = false;
 let applied;
 let pending = false;
+let fontSheet;
+let fontKey;
+
+const isDocsEditor = location.hostname === "docs.google.com"
+    && location.pathname.startsWith("/document/");
+
+function setWebsiteFont(palette) {
+    // Docs measures its title overlay and editor text using its own fonts.
+    const family = isDocsEditor ? undefined : palette?.font;
+    const bold = palette?.fontWeight === 700;
+    const key = family ? family + ":" + bold : "";
+    if (key === fontKey) return;
+    if (!family) {
+        if (fontSheet)
+            document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== fontSheet);
+        fontSheet = undefined;
+    } else {
+        if (!fontSheet) {
+            fontSheet = new CSSStyleSheet();
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, fontSheet];
+        }
+        fontSheet.replaceSync(`:is(html, body, div, span, h1, h2, h3, h4, h5, h6, p, label, button, input, select, textarea, code, pre, kbd, samp, li, dt, dd, blockquote, td, th, summary, a, [role="heading"], [role="button"], [role="textbox"]):not(:is([data-icon], [data-icon] *, [class*="icon" i], [class*="symbol" i], [class*="glyph" i], [aria-hidden="true"], [contenteditable="true"], [contenteditable="true"] *)) {
+            font-family: ${JSON.stringify(family)}, sans-serif !important;
+            ${bold ? "font-weight: 700 !important;" : ""}
+        }`);
+    }
+    fontKey = key;
+}
+
 
 // Gmail's cross-origin icon CDN does not allow browser CORS reads.
 // Keep those assets intact while recoloring the surrounding interface.
@@ -9,28 +38,36 @@ const defaultFixes = location.hostname === "mail.google.com"
     : null;
 DarkReader.setFetchMethod(url => fetch(url, {mode: "cors", credentials: "same-origin"}));
 
-function documentFixes(palette) {
-    if (location.hostname !== "docs.google.com" || !location.pathname.startsWith("/document/"))
-        return defaultFixes;
+function documentFixes(palette, terminal) {
+    if (!isDocsEditor)
+        return terminal ? {ignoreImageAnalysis: ["*"]} : defaultFixes;
 
-    // Translate white paper to Matugen's background and black ink to its text color.
-    const channels = hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
-    const paper = channels(palette.background);
-    const ink = channels(palette.text);
-    const matrix = ink.map((value, channel) => {
-        const row = [0, 0, 0, 0, value];
-        row[channel] = paper[channel] - value;
-        return row.join(" ");
-    }).concat("0 0 0 1 0").join(" ");
-    const filter = encodeURIComponent(
-        `<svg xmlns="http://www.w3.org/2000/svg"><filter id="paper" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter></svg>`
-    );
+    let paperFilter = "grayscale(1) invert(1) contrast(.87)";
+    if (!terminal) {
+        // Map the canvas's paper and ink to the active palette.
+        const channels = hex => hex.slice(1).match(/../g).map(value => parseInt(value, 16) / 255);
+        const paper = channels(palette.background);
+        const ink = channels(palette.text);
+        const matrix = ink.map((value, channel) => {
+            const row = [0, 0, 0, 0, value];
+            row[channel] = paper[channel] - value;
+            return row.join(" ");
+        }).concat("0 0 0 1 0").join(" ");
+        const filter = encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg"><filter id="paper" color-interpolation-filters="sRGB"><feColorMatrix values="${matrix}"/></filter></svg>`
+        );
+        paperFilter = `url("data:image/svg+xml,${filter}#paper")`;
+    }
     return {
+        ...(terminal ? {ignoreImageAnalysis: ["*"]} : {}),
         css: `@media screen {
             #docs-editor canvas {
-                filter: url("data:image/svg+xml,${filter}#paper") !important;
+                filter: ${paperFilter} !important;
             }
-        }`
+            .docs-title-input-label:not([style*="pointer-events: auto"]) > #docs-title-input-label-inner {
+                visibility: hidden !important;
+            }
+        }`,
     };
 }
 
@@ -40,6 +77,7 @@ async function refresh() {
     try {
         const palette = await requestMatugenPalette("matugen-palette");
         if (!palette) return;
+        setWebsiteFont(enabled ? palette : null);
         if (!enabled) {
             if (applied) DarkReader.disable();
             applied = undefined;
@@ -60,12 +98,12 @@ async function refresh() {
                 darkSchemeTextColor: "#eeeeee",
                 selectionColor: "#606060",
                 grayscale: 100,
-            }, {ignoreImageAnalysis: ["*"]});
+            }, documentFixes(palette, terminal));
         } else {
             DarkReader.enable({
                 darkSchemeBackgroundColor: palette.background,
                 darkSchemeTextColor: palette.text,
-            }, documentFixes(palette));
+            }, documentFixes(palette, terminal));
         }
         applied = key;
     } catch {
@@ -86,4 +124,5 @@ chrome.storage.onChanged.addListener((changes, area) => {
         chrome.storage.local.get(["allSites", "overrides"]).then(configure);
 });
 document.addEventListener("visibilitychange", refresh);
-window.setInterval(refresh, 2500);
+window.addEventListener("focus", refresh);
+window.setInterval(() => { if (!document.hidden) refresh(); }, 1000);

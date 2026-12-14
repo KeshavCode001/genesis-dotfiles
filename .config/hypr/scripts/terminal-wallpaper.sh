@@ -37,6 +37,9 @@ apply_wallpaper() {
     pkill -x mpvpaper || true
     printf '%s\n' "${image##*/}" > "$selection"
     touch "$active"
+    if ! bash "$config/hypr/scripts/sddm-wallpaper.sh" "$image"; then
+        printf 'Could not sync lock and login wallpaper: %s\n' "$image" >&2
+    fi
 }
 
 favorites="$state/terminal-wallpaper-favorites"
@@ -73,9 +76,26 @@ case "${1:-}" in
         [[ $# == 2 && -f "$2" ]] || exit 2
         import_monochrome "$2"
         exit ;;
-    pick)
+    select)
+        is_terminal || exit 1
+        [[ $# == 2 && "$2" == /* && -f "$2" && -r "$2" && ! "$2" =~ [[:cntrl:]] ]] || exit 2
+        case "${2,,}" in
+            *.png|*.jpg|*.jpeg|*.webp) ;;
+            *) exit 2 ;;
+        esac
+        mkdir -p "$library"
+        image=$2
+        if [[ ! "${image%/*}" -ef "$library" ]]; then
+            image=$(import_monochrome "$image") || { notify-send 'Wallpaper import failed'; exit 1; }
+        fi
+        picked=${image##*/}
+        set -- pick
+        ;;
+    pick) exec bash "$config/quickshell/upstream/launch.sh" menu wallpapers ;;
+    rofi)
         is_terminal || exit 0
         mkdir -p "$state"
+        set -- pick
         trap restore_preview EXIT
         source_dir=$library
         shortlist=false

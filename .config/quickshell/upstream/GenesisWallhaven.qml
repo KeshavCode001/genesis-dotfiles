@@ -86,7 +86,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: page.provider + " wallpapers"
-                font.family: "Monocraft"
+                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 font.pixelSize: 17
                 color: Colors.cfg.text
             }
@@ -94,7 +94,7 @@ Item {
             Text {
                 visible: page.pages > 1
                 text: "Page " + page.pageNumber + (page.provider === "Wallhaven" ? " / " + page.pages : "")
-                font.family: "Monocraft"
+                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 color: Colors.cfg.textSecondary
             }
         }
@@ -107,7 +107,7 @@ Item {
                 implicitHeight: 32
                 leftPadding: 12
                 placeholderText: "Search " + page.provider
-                font.family: "Monocraft"
+                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 color: Colors.cfg.text
                 placeholderTextColor: Colors.cfg.textSecondary
                 background: Rectangle {
@@ -132,7 +132,7 @@ Item {
             GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity;
                 id: searchButton
                 text: "Search"
-                font.family: "Monocraft"
+                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 enabled: !page.busy
                 onClicked: {
                     if (page.busy) return;
@@ -198,7 +198,7 @@ Item {
                                 id: caption
                                 anchors.centerIn: parent
                                 text: tile.text
-                                font.family: "Monocraft"
+                                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                 color: Colors.cfg.text
                             }
                         }
@@ -218,7 +218,7 @@ Item {
                 Layout.fillWidth: true
                 text: page.status
                 elide: Text.ElideRight
-                font.family: "Monocraft"
+                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 color: Colors.cfg.text
             }
             GenesisWallpaperButton { cornerRadius: page.cornerRadius; fillOpacity: page.fillOpacity; text: "Previous"; enabled: !page.busy && page.pageNumber > 1; onClicked: page.search(page.pageNumber - 1) }

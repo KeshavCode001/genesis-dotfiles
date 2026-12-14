@@ -16,8 +16,9 @@ apply_wallpaper() {
 terminal_wallpaper="$config/hypr/scripts/terminal-wallpaper.sh"
 if bash "$terminal_wallpaper" check; then
     case "${1:-}" in
-        ""|--rofi) exec bash "$terminal_wallpaper" pick ;;
-        --apply|--asura|--desktop-zoom|--zoom) exit 0 ;;
+        --rofi) exec bash "$terminal_wallpaper" rofi ;;
+        --apply|--asura) exec bash "$terminal_wallpaper" select "$2" ;;
+        --desktop-zoom|--zoom) exit 0 ;;
     esac
 fi
 
@@ -64,6 +65,11 @@ case "${1:-}" in
     "") if bash "$config/quickshell/upstream/launch.sh" menu wallpapers; then exit 0; fi ;;
     *) exit 2 ;;
 esac
+
+if bash "$terminal_wallpaper" check; then
+    notify-send "Wallpaper picker" "Genesis menus unavailable. Retry after Quickshell starts."
+    exit 1
+fi
 
 wallpaper_dir=$(jq -r '.wallpaper_path // "$HOME/Pictures/Wallpapers"' "$picker/config.json")
 wallpaper_dir=${wallpaper_dir//\$HOME/$HOME}

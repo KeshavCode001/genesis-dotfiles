@@ -195,6 +195,7 @@ Scope {
                 id: measure
                 text: mq.text
                 font.family: Theme.fontFamily
+                font.weight: Theme.fontWeight
                 font.pixelSize: root.sz.mq
             }
         }
@@ -1573,6 +1574,7 @@ Scope {
                 id: nsSample
                 text: "↓ 999M  ↑ 999M"
                 font.family: Theme.fontFamily
+                font.weight: Theme.fontWeight
                 font.pixelSize: ns.baseSize + ns.tn.textSize
             }
             implicitWidth: root.vertical ? root.panelThick : Math.ceil(nsSample.advanceWidth) + ns.padEff + ns.basePad

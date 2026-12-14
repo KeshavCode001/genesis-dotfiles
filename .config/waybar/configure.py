@@ -91,7 +91,7 @@ def current_variant():
         hub = json.loads((STATE.parent / "hub.json").read_text())
         presets = json.loads((STATE.parent.parent / "theme-types.json").read_text())
         choice = hub.get("themeType")
-        variant = presets.get(choice)
+        variant = presets.get(choice) if choice != "minimal" else None
         overrides = hub.get("themeOverrides", {}).get(choice, {})
         opacity = overrides.get("opacity", (variant or {}).get("opacity"))
         opacity = max(.2, min(1, opacity)) if type(opacity) in (int, float) else None
@@ -219,8 +219,8 @@ def motion_rules(options, profile):
     opening_bounces = window_bounces("windowsIn")
     closing_bounces = window_bounces("windowsOut")
     closing_popin = closing_bounces and options.get("windowsOutStyle") == "popin"
-    if profile != "terminal" and (opening_bounces or closing_bounces):
-        # Motion blur leaves historical copies of the window during the rebound.
+    if profile in ("minimal", "sekai"):
+        # Avoid accumulating translucent window samples over the blurred backdrop.
         rules.append('hl.config({ decoration = { motion_blur = { enabled = false } } })')
     reflow_curve = curve + "Reflow"
     dismiss_curve = curve + "Dismiss"
@@ -353,7 +353,8 @@ def sync_upstream(settings):
     update(CONFIG_HOME / "serpantinum/settings.json", {
         "general": {"quickactions": settings["leftHover"], "uiScale": settings["edgeScale"] / 100},
         "dock": {"enabled": False},
-        "theme": {"fontFamily": "Monocraft", "elementOpacity": round(opacity * 100), "borderRadius": system_radius(variant),
+        "theme": {"fontFamily": (variant or {}).get("fontFamily", "Roboto Serif"),
+                  "genesisFontWeight": (variant or {}).get("fontWeight", 700), "elementOpacity": round(opacity * 100), "borderRadius": system_radius(variant),
                   "genesisEdgeRadius": 0 if choice == "terminal" else settings["edgeRadius"],
                   "genesisTerminal": choice == "terminal",
                   "blurBackground": choice != "terminal" and settings["edgeBlur"], "genesisTint": bar_tint(settings),
@@ -408,6 +409,7 @@ mainbox {{ border: {stroke}px solid; border-color: @border-color; }}
 """
     appearance += f"""
 * {{
+    font: "{(variant or {}).get('fontFamily', 'Roboto Serif')}{' Bold' if (variant or {}).get('fontWeight', 700) == 700 else ''} 11";
     genesis-system-radius: {radius}px;
     popup-top-radius: 0px 0px {radius}px {radius}px;
     popup-bottom-radius: {radius}px {radius}px 0px 0px;
@@ -543,7 +545,10 @@ window#waybar.genesis-popup-{popup} {{
 def build(settings):
     choice, variant, opacity = current_variant()
     if choice == "terminal":
-        settings = settings | {"panelBorder": 0, "radius": 0, "tint": 0}
+        settings = settings | {
+            "panelBorder": 0, "radius": 0, "tint": 0,
+            "roundedInward": 0, "roundedOutward": 0,
+        }
     settings = settings | {"opacity": round(panel_opacity(choice, opacity) * 100)}
     visualizer = (SOURCE / "visualizer.conf").read_text()
     for option, key in (("bars", "visualizerBars"), ("framerate", "visualizerFps")):
@@ -560,6 +565,8 @@ def build(settings):
     edge = 0 if style in ("strip", "islands") else max(4, margin) if style == "rounded" else margin
     side = 0 if style in ("strip", "islands") else edge + 4
     font_px = round(settings["fontSize"] * scale)
+    font = (variant or {}).get("fontFamily", "Roboto Serif")
+    font_weight = max((variant or {}).get("fontWeight", 700), round(settings["fontWeight"] / 100) * 100)
     inset = max(2, round(3 * scale))
     height = max(round(settings["barHeight"] * scale), round(1.5 * font_px) + 2 * inset + 4)
     position = settings["position"]
@@ -568,7 +575,8 @@ def build(settings):
         "layer": "top",
         "position": settings["position"],
         "width" if vertical else "height": height,
-        "exclusive": settings["reserveSpace"],
+        # QuickShell holds the work area while Waybar rebuilds its layer.
+        "exclusive": False,
         "fixed-center": True,
         "reload_style_on_change": True,
     }
@@ -619,7 +627,7 @@ def build(settings):
     group_padding_css = f"{min(group_padding, 12)}px 0" if vertical else f"{inset}px {group_padding}px"
     metrics = f"""
 @define-color bar_panel alpha(mix(@bar_surface, @bar_accent, {settings["tint"] / 100:.2f}), {bar_opacity:.2f});
-* {{ font-size: {font_px}px; font-weight: {round(settings["fontWeight"] / 100) * 100}; }}
+* {{ font-family: "{font}", "Iosevka Nerd Font Propo", "Noto Sans CJK SC", sans-serif; font-size: {font_px}px; font-weight: {font_weight}; }}
 #section-pill {{
     padding: {group_padding_css};
     border-radius: {round(settings["radius"] * scale)}px;
@@ -655,6 +663,14 @@ window#waybar #section-pill {{
     shared = RUNTIME / "colors.css"
     if not shared.exists() or "@define-color bar_surface " not in shared.read_text():
         write(shared, palette_css())
+    # Keep the same footprint for strip, rounded and floating themes.
+    reserve = height + max(4, margin) if settings["reserveSpace"] else 0
+    # Non-exclusive layers start inside the work area. Offset back to the screen edge.
+    config[f"margin-{position}"] -= reserve
+    zone = RUNTIME / "reservation.json"
+    geometry = json.dumps({"edge": position, "size": reserve})
+    if not zone.exists() or zone.read_text() != geometry:
+        write(zone, geometry)
     config_path = RUNTIME / "config.json"
     previous_position = json.loads(config_path.read_text()).get("position") if config_path.exists() else None
     config_content = json.dumps(config, indent=2) + "\n"
@@ -999,10 +1015,9 @@ def main():
             raise
         settings = DEFAULTS
     settings = normalize(settings)
-    if mode == "enter-sekai":
-        settings["style"] = "floating"
-    elif mode == "enter-minimal":
-        settings["style"] = "strip"
+    theme_layouts = {"enter-minimal": "strip", "enter-sekai": "floating", "enter-terminal": "rounded"}
+    if mode in theme_layouts:
+        settings["style"] = theme_layouts[mode]
     build(settings)
     sync_upstream(settings)
     sync_blur(settings["blur"], settings["popupBlur"], settings["edgeBlur"])
@@ -1011,7 +1026,7 @@ def main():
         subprocess.run(["bash", str(wallpaper), "sync"], check=False)
     if mode != "refresh":
         write(STATE, json.dumps(settings, indent=2) + "\n")
-    if mode in ("enter-sekai", "enter-minimal", "enter-terminal"):
+    if mode in theme_layouts:
         subprocess.run(["qs", "ipc", "call", "bar", "reload"], check=False)
     if mode == "run":
         try:

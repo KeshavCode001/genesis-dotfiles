@@ -79,7 +79,7 @@ def sync_sddm_palette(colors):
                        "HoverSessionButtonTextColor", "HoverVirtualKeyboardButtonTextColor"),
         "qs_danger": ("WarningColor",),
     }
-    values = ['Font="Monocraft"'] + [f'{key}="{colors[role]}"' for role, keys in roles.items() for key in keys]
+    values = [f'Font="{colors["ui_font"]}"'] + [f'{key}="{colors[role]}"' for role, keys in roles.items() for key in keys]
     output = shared / "palette.conf"
     try:
         atomic_write(output, "[General]\n" + "\n".join(values) + "\n")
@@ -637,6 +637,48 @@ def desktop_style_palette(base):
     return palette
 
 
+def sync_desktop_fonts(family, weight):
+    # Electron and other apps using generic families also follow the active mode.
+    from xml.sax.saxutils import escape
+    preferred = escape(family)
+    aliases = "".join(
+        f"""  <match target="pattern">
+    <test name="family"><string>{generic}</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>{preferred}</string></edit>
+  </match>\n"""
+        for generic in ("system", "sans-serif", "serif", "monospace")
+    )
+    if weight == 700:
+        aliases += f"""  <match target="pattern">
+    <test qual="first" name="family"><string>{preferred}</string></test>
+    <test name="weight" compare="less"><const>bold</const></test>
+    <edit name="weight" mode="assign"><const>bold</const></edit>
+  </match>\n"""
+        aliases += "".join(
+            f"""  <match target="pattern">
+    <test qual="first" name="family"><string>{first}</string></test>
+    <test name="family"><string>{preferred}</string></test>
+    <edit name="weight" mode="append"><const>bold</const></edit>
+  </match>\n"""
+            for first in (preferred, "PowerlineSymbols")
+        )
+    atomic_write(CFG / "fontconfig/conf.d/65-43pr-monocraft.conf",
+                 '<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">\n'
+                 + "<fontconfig>\n" + aliases + "</fontconfig>\n")
+
+    if not (shutil.which("kwriteconfig6") and shutil.which("kreadconfig6")):
+        return
+    options = ["--file", str(CFG / "kdeglobals"), "--group", "General"]
+    for key in ("font", "fixed", "menuFont", "smallestReadableFont", "toolBarFont"):
+        previous = subprocess.run(["kreadconfig6", *options, "--key", key], capture_output=True,
+                                  text=True, timeout=3, check=False).stdout.strip().split(",")
+        if len(previous) < 5:
+            previous = [family, "11", "-1", "5", str(weight), "0", "0", "0", "0", "0"]
+        previous[0], previous[4] = family, str(weight)
+        subprocess.run(["kwriteconfig6", *options, "--key", key, ",".join(previous)],
+                       timeout=3, check=False)
+
+
 def apply_palette(pal):
     """Render templates, regenerate icons, run reload hooks.
     NOTE: does not reload GTK; callers do that once, after GTK sync (reload_gtk)."""
@@ -656,6 +698,8 @@ def apply_palette(pal):
                               "#ef2929", "#8ae234", "#fce94f", "#729fcf", "#ad7fa8", "#34e2e2")))
     render_vars = {**pal, **application_surfaces(pal)}
     app_themes = runpy.run_path(str(Path(__file__).resolve().with_name("app_themes.py")))
+    family, weight = app_themes["desktop_font"](CFG)
+    render_vars.update(ui_font=family, ui_font_style="Bold" if weight == 700 else "Regular")
     try:
         staged = []
         for name, t in targets.items():           # 1. render everything first
@@ -681,6 +725,13 @@ def apply_palette(pal):
             os.replace(tmp, dst)
         atomic_write(PALETTE, json.dumps(base, indent=2))
         atomic_write(CACHE / "effective-palette.json", json.dumps(render_vars, indent=2))
+        font_name = f"{family}{' Bold' if weight == 700 else ''} 11"
+        for toolkit in ("gtk-3.0", "gtk-4.0"):
+            set_ini_key(CFG / toolkit / "settings.ini", "gtk-font-name", font_name)
+        if shutil.which("gsettings"):
+            subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "font-name", font_name],
+                           timeout=3, check=False)
+        sync_desktop_fonts(family, weight)
         sync_sddm_palette(render_vars)
         queue_vivaldi_radius()
         asura_colors = CFG / "asura/colors.json"
@@ -728,6 +779,14 @@ def apply_palette(pal):
             except (OSError, subprocess.SubprocessError) as e:
                 warn(f"cursor theme refresh failed: {e}")
         apps.result()
+    # Only contact an existing browser after the new stylesheet is on disk.
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and shutil.which("qutebrowser"):
+        try:
+            clients = json.loads(subprocess.check_output(["hyprctl", "-j", "clients"], timeout=2))
+            if any("qutebrowser" in (c.get("class") or "").lower() for c in clients):
+                subprocess.run(["qutebrowser", ":config-source"], check=True, timeout=5)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            warn(f"qutebrowser refresh: {error}")
 
 
 def ensure_fallback():
@@ -749,12 +808,9 @@ def cmd_wallpaper(a):
         die(f"unsupported image type: {p.suffix}")
     if not os.access(p, os.R_OK):
         die(f"not readable: {p}")
-    palette_image = Path(a.palette_image).expanduser() if a.palette_image else p
-    if not palette_image.is_file() or palette_image.suffix.lower() not in IMG_EXT:
-        die(f"invalid palette image: {palette_image}")
     with lock():
         st = load_state()
-        if not a.palette_image and not st.get("colorgen", True):
+        if not st.get("colorgen", True):
             st["wallpaper"] = str(p)          # remember it for when it's turned back on
             save_state(st)
             print("theme: color generation is off; wallpaper recorded only")
@@ -762,15 +818,13 @@ def cmd_wallpaper(a):
         pinned = False
         try:
             pdata = load_toml(preset_path(st["preset"])) if st.get("mode") == "preset" else {}
-            pinned = not a.palette_image and bool(pdata.get("override", False))
+            pinned = bool(pdata.get("override", False))
             if pinned:
                 pal = merged(pdata.get("colors", {}))
                 print(f"theme: preset '{st['preset']}' is pinned; keeping it")
             else:
-                pal = from_wallpaper(palette_image)
+                pal = from_wallpaper(p)
                 st["mode"] = "wallpaper"
-                if a.palette_image:
-                    st["colorgen"] = True
             apply_palette(pal)
             if pinned:
                 sync_appearance(st, pal, pdata.get("appearance"))
@@ -998,7 +1052,7 @@ def cmd_toggle(a):
 def main():
     ap = argparse.ArgumentParser(prog="theme.py")
     sp = ap.add_subparsers(dest="cmd", required=True)
-    s = sp.add_parser("wallpaper"); s.add_argument("path"); s.add_argument("--palette-image"); s.set_defaults(f=cmd_wallpaper)
+    s = sp.add_parser("wallpaper"); s.add_argument("path"); s.set_defaults(f=cmd_wallpaper)
     s = sp.add_parser("preset"); s.add_argument("name"); s.set_defaults(f=cmd_preset)
     s = sp.add_parser("default"); s.set_defaults(f=cmd_preset, name="default")
     s = sp.add_parser("auto"); s.set_defaults(f=cmd_auto)

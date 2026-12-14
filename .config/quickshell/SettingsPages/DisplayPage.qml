@@ -648,7 +648,7 @@ Item {
 
             Text {
                 text: "DISPLAY"; color: Theme.text
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
             }
 
             Rectangle { width: parent.width; height: 1; color: Theme.border }
@@ -698,7 +698,7 @@ Item {
                                     Text {
                                         visible: !card.off
                                         text: card.modelData.width + "x" + card.modelData.height + " @ " + Math.round(card.modelData.refreshRate) + "Hz"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup
                                     }
                                 }
 
@@ -761,7 +761,7 @@ Item {
                                 Text {
                                     width: 36; anchors.verticalCenter: parent.verticalCenter
                                     text: "SCALE"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Slider {
@@ -785,7 +785,7 @@ Item {
                                     horizontalAlignment: Text.AlignRight
                                     text: card.modelData.scale.toFixed(2) + "x"
                                     color: Theme.text
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
                             }
 
@@ -796,7 +796,7 @@ Item {
                                     width: 36; height: 28
                                     verticalAlignment: Text.AlignVCenter
                                     text: "RES"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
                                 Flow {
                                     width: parent.width - 36 - 8; spacing: 6
@@ -837,7 +837,7 @@ Item {
                                     width: 36; height: 28
                                     verticalAlignment: Text.AlignVCenter
                                     text: "HZ"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Flow {
@@ -877,7 +877,7 @@ Item {
                                     width: 36; height: 28
                                     verticalAlignment: Text.AlignVCenter
                                     text: "ROT"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Flow {
@@ -922,7 +922,7 @@ Item {
                                     width: 36; height: 28
                                     verticalAlignment: Text.AlignVCenter
                                     text: "OF"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Flow {
@@ -962,7 +962,7 @@ Item {
                                     width: 36; height: 28
                                     verticalAlignment: Text.AlignVCenter
                                     text: "POS"; color: Theme.textDim
-                                    font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                    font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                 }
 
                                 Flow {

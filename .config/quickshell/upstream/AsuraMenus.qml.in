@@ -81,7 +81,15 @@ ShellRoot {
     }
 
     property string wallpaperProvider: "Local"
-    readonly property bool onlineWallpapers: wallpaperProvider !== "Local"
+    readonly property bool onlineWallpapers: wallpaperProvider === "Wallhaven" || wallpaperProvider === "Konachan"
+    onTerminalChanged: wallpaperProvider = "Local"
+    FileView {
+        id: terminalSelection
+        path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/43pr/terminal-wallpaper"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+    }
     property string wallpaperSharpness: "standard"
     property string wallpaperFilter: "original"
     readonly property var wallpaperFilters: [
@@ -137,22 +145,6 @@ ShellRoot {
         onFileChanged: reload()
     }
 
-    property bool terminalProfile: false
-    FileView {
-        path: root.configHome + "/quickshell/state/hub.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: {
-            try { root.terminalProfile = JSON.parse(text()).themeType === "terminal"; } catch (_) {}
-        }
-    }
-
-    function showTerminalWallpapers() {
-        closeMenu();
-        Quickshell.execDetached(["bash", root.configHome + "/hypr/scripts/terminal-wallpaper.sh", "pick"]);
-    }
-
     function closeMenu() {
         contextPage = "";
         query.pending = "";
@@ -160,10 +152,6 @@ ShellRoot {
     }
 
     function toggle(name, preferredTab) {
-        if (name === "wallpapers" && terminalProfile) {
-            showTerminalWallpapers();
-            return;
-        }
         root.closeLauncher();
         Quickshell.execDetached(["pkill", "-TERM", "-x", "rofi"]);
         if (!closing && menu === name && (name !== "control" || tab === preferredTab)) {
@@ -300,7 +288,7 @@ ShellRoot {
                             return;
                         }
                         slide.to = root.launcherClosing ? 0 : 1;
-                        slide.duration = Math.max(1, Math.round(Math.abs(slide.to - reveal) * (root.launcherClosing ? 210 : 290)));
+                        slide.duration = Math.max(1, Math.round(Math.abs(slide.to - reveal) * (root.launcherClosing ? 280 : 370)));
                         slide.start();
                     }
                     Component.onCompleted: animate()
@@ -374,6 +362,11 @@ ShellRoot {
                         maxVisible: Math.max(1, Math.min(root.launcherOptions.height ?? 8,
                             Math.floor((launcherWindow.height - 100) / itemH)))
                         genesisFixedRows: true
+                        genesisFontFamily: root.launcherOptions.followTheme === false
+                            ? (root.launcherOptions.font ?? "Roboto Serif")
+                            : GenesisTypography.family
+                        genesisFontWeight: root.launcherOptions.followTheme === false
+                            ? Font.Normal : GenesisTypography.weight
                         genesisIcons: root.launcherOptions.icons ?? false
                         genesisOpacityPicker: root.launcherMode === "opacity"
                         Component.onCompleted: if (genesisOpacityPicker) {
@@ -607,7 +600,7 @@ ShellRoot {
                                         Text {
                                             Layout.fillWidth: true
                                             text: "~ / " + (root.menu === "control" ? root.tab : root.menu)
-                                            font.family: "Monocraft"
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             font.pixelSize: 14
                                             color: Colors.cfg.primary
                                             elide: Text.ElideRight
@@ -615,7 +608,7 @@ ShellRoot {
 
                                         Text {
                                             text: "Ctrl+←/→  Tabs    Esc  Close"
-                                            font.family: "Monocraft"
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             font.pixelSize: 11
                                             color: Colors.cfg.text
                                         }
@@ -657,7 +650,7 @@ ShellRoot {
                                             activeFocusOnTab: true
                                             contentItem: Text {
                                                 text: root.terminal && tool.selected ? "[" + tool.text + "]" : tool.text
-                                                font.family: "Monocraft"
+                                                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                                 font.pixelSize: 14
                                                 color: tool.selected ? (root.terminal ? Colors.cfg.primary : Colors.cfg.on_primary) : Colors.cfg.text
                                                 verticalAlignment: Text.AlignVCenter
@@ -672,10 +665,6 @@ ShellRoot {
                                             }
                                             onClicked: {
                                                 root.tab = modelData[1];
-                                                if (modelData[0] === "wallpapers" && root.terminalProfile) {
-                                                    root.showTerminalWallpapers();
-                                                    return;
-                                                }
                                                 root.menu = modelData[0];
                                             }
                                         }
@@ -690,14 +679,14 @@ ShellRoot {
                                     spacing: 5
 
                                     Repeater {
-                                        model: ["Local", "Wallhaven", "Konachan"]
+                                        model: root.terminal ? ["Local", "Import", "Wallhaven", "Konachan"] : ["Local", "Wallhaven", "Konachan"]
                                         Button {
                                             id: sourceButton
                                             required property string modelData
                                             required property int index
                                             readonly property bool selected: root.wallpaperProvider === modelData
-                                            text: modelData
-                                            font.family: "Monocraft"
+                                            text: root.terminal ? (selected ? "[ " + modelData + " ]" : modelData) : modelData
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             horizontalPadding: 12
                                             background: Rectangle {
                                                 radius: root.systemRadius
@@ -722,12 +711,20 @@ ShellRoot {
                                     scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
                                     transformOrigin: Item.Top
 
+                                    Text {
+                                        visible: root.terminal
+                                        text: root.wallpaperProvider === "Import" ? "$ import --mono" : "$ ~/wallpapers-terminal"
+                                        font.family: GenesisTypography.family
+                                        font.styleName: GenesisTypography.styleName
+                                        color: Colors.cfg.primary
+                                    }
                                     Column {
+                                        visible: !root.terminal
                                         spacing: 5
 
                                         Text {
                                             text: "Filters"
-                                            font.family: "Monocraft"
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             font.pixelSize: 13
                                             color: Colors.cfg.text
                                         }
@@ -747,7 +744,7 @@ ShellRoot {
                                                     implicitHeight: 30
                                                     contentItem: Text {
                                                         text: filterChoice.text
-                                                        font.family: "Monocraft"
+                                                        font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                                         font.pixelSize: 13
                                                         verticalAlignment: Text.AlignVCenter
                                                         color: filterChoice.selected ? Colors.cfg.on_primary : Colors.cfg.text
@@ -769,7 +766,7 @@ ShellRoot {
 
                                         Text {
                                             text: "Animations"
-                                            font.family: "Monocraft"
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             font.pixelSize: 13
                                             color: Colors.cfg.text
                                         }
@@ -789,7 +786,7 @@ ShellRoot {
                                                     implicitHeight: 30
                                                     contentItem: Text {
                                                         text: animationChoice.text
-                                                        font.family: "Monocraft"
+                                                        font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                                         font.pixelSize: 13
                                                         verticalAlignment: Text.AlignVCenter
                                                         color: animationChoice.selected ? Colors.cfg.on_primary : Colors.cfg.text
@@ -813,7 +810,7 @@ ShellRoot {
                                     id: liveLoop
                                     scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
                                     transformOrigin: Item.Top
-                                    visible: wallpaperAnimations.visible && !root.onlineWallpapers
+                                    visible: wallpaperAnimations.visible && !root.terminal
                                     anchors.top: wallpaperAnimations.bottom
                                     anchors.topMargin: 6
                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -832,7 +829,7 @@ ShellRoot {
                                         implicitHeight: 30
                                         contentItem: Text {
                                             text: endingToggle.text
-                                            font.family: "Monocraft"
+                                            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                             verticalAlignment: Text.AlignVCenter
                                             color: root.repeatEnding ? Colors.cfg.on_primary : Colors.cfg.text
                                         }
@@ -849,7 +846,7 @@ ShellRoot {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "Repeat for (seconds)"
                                         color: Colors.cfg.text
-                                        font.family: "Monocraft"
+                                        font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                     }
                                     SpinBox {
                                         id: loopValue
@@ -857,7 +854,7 @@ ShellRoot {
                                         to: 86400
                                         value: root.loopHold
                                         editable: true
-                                        font.family: "Monocraft"
+                                        font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                         implicitWidth: 104
                                         implicitHeight: 30
                                         leftPadding: 23
@@ -1088,13 +1085,13 @@ ShellRoot {
 
                 Label {
                     text: "Display"
-                    font.family: "Monocraft"
+                    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                     font.pixelSize: 14
                     color: Colors.cfg.primary
                 }
                 Label {
                     text: root.brightness < 0 ? "Backlight unavailable" : "Brightness · " + brightnessSlider.value + "%"
-                    font.family: "Monocraft"
+                    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                     color: Colors.cfg.text
                 }
                 GenesisDisplaySlider {
@@ -1129,7 +1126,7 @@ ShellRoot {
                     text: checked ? "Night Light on" : "Night Light off"
                     contentItem: Text {
                         text: nightButton.text
-                        font.family: "Monocraft"
+                        font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         color: nightButton.checked ? Colors.cfg.on_primary : Colors.cfg.text
@@ -1148,7 +1145,7 @@ ShellRoot {
                 }
                 Label {
                     text: "Warmth · " + root.nightTemperature + " K"
-                    font.family: "Monocraft"
+                    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                     color: Colors.cfg.text
                 }
                 GenesisDisplaySlider {
@@ -1165,7 +1162,7 @@ ShellRoot {
                     visible: text !== ""
                     text: root.displayError
                     wrapMode: Text.Wrap
-                    font.family: "Monocraft"
+                    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                     color: Colors.cfg.text
                 }
             }
@@ -1218,8 +1215,10 @@ ShellRoot {
         id: wallpapers
         GenesisWallpaperSelector {
             fillOpacity: root.barOpacity
-            genesisFolder: root.wallpaperFolder
-            genesisActiveWallpaper: activeWallpaper.loaded ? activeWallpaper.text().trim() : ""
+            genesisTerminal: root.terminal
+            genesisFolder: root.terminal && root.wallpaperProvider === "Local"
+                ? "file://" + encodeURI(root.configHome + "/hypr/wallpapers-terminal") : root.wallpaperFolder
+            genesisActiveWallpaper: root.terminal ? (terminalSelection.loaded ? terminalSelection.text().trim() : "") : activeWallpaper.loaded ? activeWallpaper.text().trim() : ""
             onGenesisWallpaperSelected: wallpaper => {
                 const path = decodeURIComponent(String(wallpaper).replace(/^file:\/\//, ""));
                 Quickshell.execDetached(["bash", root.configHome + "/hypr/scripts/wallpaper-picker.sh", "--asura", path, root.wallpaperFilter, "0", "0",

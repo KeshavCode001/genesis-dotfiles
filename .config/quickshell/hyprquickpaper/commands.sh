@@ -302,6 +302,7 @@ fi
 
 [[ "$mode" == restore ]] || save_view || exit 1
 if [[ "$mode" == restore || "$mode" == zoom ]]; then
+    bash "$HOME/.config/hypr/scripts/sddm-wallpaper.sh" "$theme_img" 2>>"$cache/theme.log"
     exit 0
 fi
 

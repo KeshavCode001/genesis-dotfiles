@@ -105,7 +105,7 @@ Item {
             text: button.text
             color: button.selected ? Colors.cfg.on_primary : button.enabled ? Colors.cfg.text : Colors.cfg.textSecondary
             verticalAlignment: Text.AlignVCenter
-            font.family: "Monocraft"
+            font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
         }
         background: Rectangle {
             radius: Config.effectiveMenuRadius
@@ -230,7 +230,7 @@ Item {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: modelData
                                 color: Colors.cfg.textSecondary
-                                font.family: "Monocraft"
+                                font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                                 font.pixelSize: 11
                             }
                         }
@@ -260,7 +260,7 @@ Item {
                     visible: root.eqStatus !== ""
                     text: root.eqStatus
                     color: Colors.cfg.textSecondary
-                    font.family: "Monocraft"
+                    font.family: GenesisTypography.family; font.styleName: GenesisTypography.styleName
                 }
             }
 
@@ -272,7 +272,8 @@ Item {
                 anchors.margins: 12
                 player: root.player
                 sekai: root.sekai
-                typeface: "Monocraft"
+                typeface: GenesisTypography.family
+                typefaceStyle: GenesisTypography.styleName
                 textSize: 22
                 accent: Colors.cfg.primary
                 ink: Colors.cfg.text

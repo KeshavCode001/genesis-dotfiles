@@ -74,6 +74,16 @@ def current_app_style(cfg):
         return None, 0, 1
 
 
+def desktop_font(cfg):
+    shell = cfg / "quickshell"
+    choice, _, _ = current_app_style(cfg)
+    try:
+        preset = json.loads((shell / "theme-types.json").read_text())[choice or "minimal"]
+        return preset["fontFamily"], preset["fontWeight"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "Roboto Serif", 700
+
+
 def framed_css(cfg, selector, accent, secondary):
     choice, _, width = current_app_style(cfg)
     if choice == "terminal":
@@ -140,8 +150,19 @@ def vivaldi_side_frames(cfg, accent, secondary):
 
 
 def vivaldi_chrome(cfg, accent, secondary):
-    typeface = '#browser { font-family: Monocraft, monospace !important; }\n'
     choice, radius, stroke = current_app_style(cfg)
+    family, weight = desktop_font(cfg)
+    typeface = f'#browser {{ font-family: "{family}", sans-serif !important; font-weight: {weight}; }}\n'
+    typeface += f':root {{ --genesis-font-family: "{family}"; --genesis-font-weight: {weight}; }}\n'
+    if choice == "terminal":
+        typeface += f"""
+#browser :is(button, input, select, textarea, label, .tab .title, .UrlBar-AddressField,
+             .panel-header, .dashboard-widget, .omni-dropdown, .bookmark-bar) {{
+    font-family: "{family}", monospace !important;
+    font-weight: {weight} !important;
+}}
+"""
+
     if choice:
         typeface += f':root {{ --genesis-desktop-mode: {choice}; }}\n'
     typeface += f"""
@@ -194,7 +215,8 @@ def vivaldi_chrome(cfg, accent, secondary):
     border-radius: 0 !important;
 }}
 #browser :is(.UrlBar-AddressField, .omni-dropdown, .tab .title, .panel-header) {{
-    font-family: Monocraft, monospace !important;
+    font-family: "{family}", sans-serif !important;
+    font-weight: {weight} !important;
 }}
 #browser .UrlBar-AddressField {{
     background: var(--genesis-terminal-fill) !important;
@@ -418,7 +440,15 @@ def vscode(cfg, palette, write):
             write(path, content)
     with settings.open(newline="") as file:
         raw = file.read()
+    family, weight = desktop_font(cfg)
     updated = vscode_setting(raw, "workbench.colorTheme", lambda _: title)
+    updated = vscode_setting(updated, "editor.fontFamily", lambda _: f"'{family}', monospace")
+    updated = vscode_setting(updated, "editor.fontWeight", lambda _: str(weight))
+    updated = vscode_setting(updated, "chat.fontFamily", lambda _: f"'{family}', monospace")
+    updated = vscode_setting(updated, "chat.editor.fontFamily", lambda _: f"'{family}', monospace")
+    updated = vscode_setting(updated, "chat.editor.fontWeight", lambda _: str(weight))
+    updated = vscode_setting(updated, "terminal.integrated.fontFamily", lambda _: family)
+    updated = vscode_setting(updated, "terminal.integrated.fontWeight", lambda _: "bold" if weight == 700 else "normal")
     updated = vscode_setting(updated, "window.titleBarStyle", lambda _: "custom")
     for key in ("editor.smoothScrolling", "workbench.list.smoothScrolling",
                 "terminal.integrated.smoothScrolling"):
@@ -487,12 +517,15 @@ def discord(cfg, palette):
     declarations = "\n".join(f"    --{key}: {palette[role]} !important;" for key, role in roles.items())
     block = f"{start}\n:root, body, .theme-dark, .theme-light {{\n{declarations}\n}}\n"
     choice, radius, stroke = current_app_style(cfg)
-    block += """
-:root, body, .theme-dark, .theme-light {
-    --font-primary: Monocraft, monospace !important;
-    --font-display: Monocraft, monospace !important;
-    --font-code: Monocraft, monospace !important;
-}
+    family, weight = desktop_font(cfg)
+    block += f"""
+:root, body, .theme-dark, .theme-light {{
+    --font-primary: "{family}", sans-serif !important;
+    --font-display: "{family}", sans-serif !important;
+    --font-code: "{family}", monospace !important;
+    --font-weight-normal: {weight} !important;
+    font-weight: {weight};
+}}
 """
     if choice != "sekai":
         block += f"""
@@ -620,7 +653,8 @@ def spotify(cfg, palette, write):
     choice, radius, width = current_app_style(cfg)
     frame = f"""
 body, .encore-text {{
-    font-family: Monocraft, monospace !important;
+    font-family: "{desktop_font(cfg)[0]}", sans-serif !important;
+    font-weight: {desktop_font(cfg)[1]};
 }}
 body :is(.Root__globalNav, .main-yourLibraryX-entryPoints, .Root__main-view,
          .main-nowPlayingBar-container, [data-testid="now-playing-bar"], .Root__right-sidebar) {{
@@ -724,19 +758,23 @@ def obsidian(cfg, pal, write):
     values.update({"accent-h": f"{h * 360:.2f}", "accent-s": f"{saturation:.2%}",
                    "accent-l": f"{lightness:.2%}"})
     rules = "\n".join(f"  --{name}: {value} !important;" for name, value in values.items())
+    family, weight = desktop_font(cfg)
+    rules += f"""
+  --font-interface: "{family}", sans-serif !important;
+  --font-text: "{family}", sans-serif !important;
+  --font-monospace: "{family}", monospace !important;
+  --font-normal: {weight} !important;"""
     css = f"body.theme-dark, body.theme-light {{\n{rules}\n}}\n"
     choice, radius, stroke = current_app_style(cfg)
     edge = stroke if choice in ("sekai", "terminal") else 1
     depth = edge * 2 if choice == "sekai" else edge
     if choice == "terminal":
         css += """body:is(.theme-dark, .theme-light) {
-  --font-interface: Monocraft, monospace !important;
   --radius-s: 0px;
   --radius-m: 0px;
   --radius-l: 0px;
   --input-radius: 0px;
   --tab-radius: 0px;
-  --font-monospace: Monocraft, monospace;
 }
 body:is(.theme-dark, .theme-light) :is(.workspace-tab-header-inner-title, .view-header-title, .nav-folder-title-content) {
   font-family: var(--font-interface);

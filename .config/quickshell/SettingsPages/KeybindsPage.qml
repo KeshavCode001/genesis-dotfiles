@@ -861,7 +861,7 @@ Item {
         width: parent.width
         wrapMode: Text.WordWrap
         color: Theme.textDim
-        font.family: Theme.fontFamily
+        font.family: Theme.fontFamily; font.weight: Theme.fontWeight
         font.pixelSize: Theme.textSizeSmall
     }
     component ShotOption: Column {
@@ -917,7 +917,7 @@ Item {
             width: parent.width - 16
             wrapMode: Text.WrapAnywhere
             color: Theme.text
-            font.family: Theme.fontFamily
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight
             font.pixelSize: Theme.textSizeSmall
         }
     }
@@ -1061,7 +1061,7 @@ Item {
             Text {
                 text: "KEYBINDS"
                 color: Theme.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeTitle
                 font.letterSpacing: 3
             }
@@ -1173,7 +1173,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 text: page.captureHint
                                 color: Theme.textDim
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeSmall
                             }
 
@@ -1183,7 +1183,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 text: "This key is already used by " + page.formConflict + "."
                                 color: Theme.textDim
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeSmall
                             }
 
@@ -1268,7 +1268,7 @@ Item {
                                 wrapMode: Text.WordWrap
                                 text: page.captureHint
                                 color: Theme.textDim
-                                font.family: Theme.fontFamily
+                                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                                 font.pixelSize: Theme.textSizeSmall
                             }
                         }

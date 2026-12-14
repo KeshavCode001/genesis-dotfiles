@@ -230,7 +230,7 @@ Item {
             }
             Text {
                 width: parent.width; text: page.pendingMessage; color: Theme.textDim
-                font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeGroup; wrapMode: Text.WordWrap
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeGroup; wrapMode: Text.WordWrap
             }
             Item { width: 1; height: 1 }
             Row {
@@ -267,7 +267,7 @@ Item {
 
         Text {
             text: "STORAGE"; color: Theme.text
-            font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
+            font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeTitle; font.letterSpacing: 3
         }
 
         Rectangle { width: parent.width; height: 1; color: Theme.border }
@@ -343,16 +343,16 @@ Item {
                                     width: parent.width; height: 13; spacing: 14
                                     Text {
                                         text: page.sdaUsageData ? page.formatBytes(page.sdaUsageData.used) + " USED" : "-- USED"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                     Text {
                                         text: page.sdaUsageData && modelData.size > page.sdaUsageData.used
                                             ? page.formatBytes(modelData.size - page.sdaUsageData.used) + " FREE" : "-- FREE"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                     Text {
                                         text: page.formatBytes(modelData.size) + " TOTAL"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                 }
                             }
@@ -401,15 +401,15 @@ Item {
                                     width: parent.width; height: 13; spacing: 14
                                     Text {
                                         text: page.formatBytes(modelData.used) + " USED"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                     Text {
                                         text: page.formatBytes(modelData.available) + " FREE"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                     Text {
                                         text: page.formatBytes(modelData.total) + " TOTAL"
-                                        color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: Theme.textSizeBody
+                                        color: Theme.textDim; font.family: Theme.fontFamily; font.weight: Theme.fontWeight; font.pixelSize: Theme.textSizeBody
                                     }
                                 }
                             }
@@ -585,7 +585,7 @@ Item {
                 text: cleanupRoot.value
                 color: Theme.text
                 elide: Text.ElideRight
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.weight: Theme.fontWeight
                 font.pixelSize: Theme.textSizeGroup
             }
 

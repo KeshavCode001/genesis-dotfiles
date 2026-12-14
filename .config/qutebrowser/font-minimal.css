@@ -1,0 +1,4 @@
+:is(html, body, h1, h2, h3, h4, h5, h6, p, label, button, input, select, textarea, code, pre, kbd, samp, li, dt, dd, blockquote, td, th, summary, a, [role="heading"], [role="button"], [role="textbox"]):not(:is([class*="icon" i], [class*="symbol" i], [class*="glyph" i], [aria-hidden="true"], [contenteditable="true"], [contenteditable="true"] *)) {
+    font-family: "Roboto Serif", sans-serif !important;
+    font-weight: 700 !important;
+}

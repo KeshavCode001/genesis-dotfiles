@@ -5,7 +5,6 @@
 @define-color bar_label_secondary mix(@bar_accent, @bar_secondary, 0.38);
 
 * {
-    font-family: "Monocraft", "Iosevka Nerd Font Propo", "Noto Sans CJK SC", sans-serif;
     min-height: 0;
 }
 window#waybar {

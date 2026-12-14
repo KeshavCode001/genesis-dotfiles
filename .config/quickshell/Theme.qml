@@ -402,7 +402,7 @@ QtObject {
     function borderLua() {
         if (themeType === "sekai") {
             const primary = "\"" + _hypr(accentSolid, 1) + "\""
-            const muted = "\"" + _hypr(Qt.tint(border, Qt.alpha(accentSolid, 0.55)), 1) + "\""
+            const muted = "\"" + _hypr(accent2, 1) + "\""
             return "hl.config({ general = { col = { active_border = " + primary
                 + ", inactive_border = " + muted
                 + " } }, decoration = { border_part_of_window = false, shadow = { color = " + primary

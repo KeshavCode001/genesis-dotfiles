@@ -9,6 +9,7 @@ Shape {
     readonly property real thick: thin > 0
         ? Math.min(thin + extraDepth, width / 4, height / 4)
         : 0
+    property color frameColor: Theme.border
     property bool drawFrame: true
     visible: drawFrame && Theme.themeType === "sekai" && thin > 0
 
@@ -23,7 +24,7 @@ Shape {
     ShapePath {
         strokeWidth: -1
         fillRule: ShapePath.OddEvenFill
-        fillColor: Theme.border
+        fillColor: frame.frameColor
         PathSvg {
             path: frame.visible ? frame.roundedRect(0, 0, frame.width, frame.height, frame.cornerRadius)
                 + frame.roundedRect(frame.thin, frame.thin, frame.width - frame.thin - frame.thick,

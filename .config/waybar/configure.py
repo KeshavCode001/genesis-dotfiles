@@ -293,6 +293,14 @@ def sync_window_style(variant, opacity, choice):
             f'shadow = {{ enabled = {"true" if offset else "false"}, '
             f'offset = {{ {offset}, {offset} }}, range = 1, sharp = true }} }} }})\n'
         )
+    if choice == "sekai" and (RUNTIME / "colors.css").exists():
+        # Restore Accent 2 immediately on reload, before Quickshell's timer fires.
+        secondary = re.search(r"@define-color bar_secondary #([0-9a-fA-F]{6});",
+                              (RUNTIME / "colors.css").read_text())
+        if secondary:
+            inactive = f'"rgba({secondary[1]}ff)"'
+            compositor += (f'hl.config({{ general = {{ col = {{ inactive_border = {inactive} }} }}, '
+                           f'decoration = {{ shadow = {{ color_inactive = {inactive} }} }} }})\n')
     sync_window_opacity(opacity)
     if choice == "terminal":
         animation = "true" if (variant or {}).get("animations") else "false"
@@ -398,7 +406,7 @@ def sync_rofi(settings, choice, variant):
         stroke = round(variant["stroke"])
         shadow = round(variant.get("shadow", 5))
         appearance = f"""
-* {{ genesis-frame: "{stroke}:{shadow}:{accent[1:]}:{secondary[1:]}"; genesis-seam: {stroke + (min(1, shadow) if settings["position"] == "top" else 0) if stroke and settings["style"] == "strip" else 0}; }}
+* {{ genesis-frame: "{stroke}:{shadow}:{accent[1:]}:{secondary[1:]}"; genesis-seam: {stroke + (min(2, shadow) if settings["position"] == "top" else 0) if stroke and settings["style"] == "strip" else 0}; }}
 window {{ border: {stroke}px solid; border-color: @border-color; }}
 inputbar, element, button {{ border-radius: {radius}px; }}
 """
@@ -627,7 +635,7 @@ def build(settings):
     group_padding_css = f"{min(group_padding, 12)}px 0" if vertical else f"{inset}px {group_padding}px"
     metrics = f"""
 @define-color bar_panel alpha(mix(@bar_surface, @bar_accent, {settings["tint"] / 100:.2f}), {bar_opacity:.2f});
-* {{ font-family: "{font}", "Iosevka Nerd Font Propo", "Noto Sans CJK SC", sans-serif; font-size: {font_px}px; font-weight: {font_weight}; }}
+* {{ font-family: "{font}", "Iosevka Nerd Font Propo", "Noto Sans CJK SC", sans-serif; font-size: {font_px}px; font-weight: {font_weight}; {"letter-spacing: -0.55px;" if font == "Roboto Serif" else ""} }}
 #section-pill {{
     padding: {group_padding_css};
     border-radius: {round(settings["radius"] * scale)}px;
@@ -839,7 +847,7 @@ window#waybar {{
     padding: 0 {inward}px;
 }}
 """
-    shadow = min(1, round((variant or {}).get("shadow", 5)))
+    shadow = min(2, round((variant or {}).get("shadow", 5)))
     if choice == "sekai" and variant and style == "floating":
         stroke = round(variant["stroke"])
         css += f"#section-pill:not(.empty) {{ border: {stroke}px solid @bar_accent; }}\n"

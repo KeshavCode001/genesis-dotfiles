@@ -194,7 +194,7 @@ Scope {
             Text {
                 id: measure
                 text: mq.text
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0
                 font.weight: Theme.fontWeight
                 font.pixelSize: root.sz.mq
             }
@@ -1064,12 +1064,12 @@ Scope {
                     Column {
                         id: tcol; anchors.centerIn: parent; spacing: Math.round(3 * k)
                         Text {
-                            visible: tp.title !== ""; text: tp.title; color: Theme.text; font.family: Theme.fontFamily
+                            visible: tp.title !== ""; text: tp.title; color: Theme.text; font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0
                             font.pixelSize: Math.max(6, Math.round(12 * k)); font.bold: true
                         }
                         Text {
                             visible: tp.hints !== ""; text: tp.hints; color: Theme.textDim
-                            font.family: Theme.fontFamily; font.pixelSize: Math.max(6, Math.round(11 * k))
+                            font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0; font.pixelSize: Math.max(6, Math.round(11 * k))
                         }
                     }
                 }
@@ -1303,7 +1303,7 @@ Scope {
             font.pixelSize: stat.labelWantedPx
         }
         TextMetrics {
-            id: mValue; text: cfg.statsNumbers ? stat.sampleValue : ""; font.family: Theme.fontFamily; font.bold: true
+            id: mValue; text: cfg.statsNumbers ? stat.sampleValue : ""; font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0; font.bold: true
             font.pixelSize: stat.wantedPx
         }
         Layout.alignment: Qt.AlignCenter; implicitWidth: root.vertical ? root.panelThick : badge.width + cfg.statsGap
@@ -1336,7 +1336,7 @@ Scope {
                 }
                 Text {
                     visible: cfg.statsNumbers; Layout.alignment: Qt.AlignCenter; text: stat.shownValue; color: stat.fg
-                    font.family: Theme.fontFamily; font.bold: true; font.pixelSize: stat.fontPx
+                    font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0; font.bold: true; font.pixelSize: stat.fontPx
                     renderType: Text.NativeRendering
                     transform: Translate { x: stat.tn.textX; y: stat.tn.y + stat.tn.textY }
                 }
@@ -1376,7 +1376,8 @@ Scope {
         SekaiFrame {
             anchors.fill: parent
             cornerRadius: panel.radius
-            extraDepth: Math.min(1, Theme.presetShadow)
+            frameColor: Theme.accentSolid
+            extraDepth: Math.min(2, Theme.presetShadow)
             drawFrame: !root.joined && !root.islands
         }
         Loader {
@@ -1401,7 +1402,8 @@ Scope {
                     SekaiFrame {
                         anchors.fill: parent
                         cornerRadius: isl.radius
-                        extraDepth: Math.min(1, Theme.presetShadow)
+                        frameColor: Theme.accentSolid
+                        extraDepth: Math.min(2, Theme.presetShadow)
                         drawFrame: root.islands
                     }
                     onDragActiveChanged: panel.dragActive = dragActive
@@ -1459,7 +1461,7 @@ Scope {
                     model: mq.animating ? 2 : 1
                     delegate: Text {
                         required property int index
-                        text: mq.text; color: Theme.text; font.family: Theme.fontFamily
+                        text: mq.text; color: Theme.text; font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0
                         font.pixelSize: root.sz.mq
                         renderType: root.vertical ? Text.QtRendering : Text.NativeRendering
                         width: index === 0 ? (mq.animating ? mq.textW : strip.titleW)
@@ -1510,7 +1512,7 @@ Scope {
                 color: Qt.alpha(Qt.tint(Qt.alpha(Theme.bg, 1), Qt.alpha(Theme.accentSolid, 0.18)), Theme.barOpacity)
                 Text {
                     id: badgeText; anchors.centerIn: parent; text: root.notifCount > 9 ? "9+" : root.notifCount
-                    color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: Math.max(8, root.s(8))
+                    color: Theme.text; font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0; font.pixelSize: Math.max(8, root.s(8))
                     font.bold: true; renderType: Text.NativeRendering
                 }
             }
@@ -1573,7 +1575,7 @@ Scope {
             TextMetrics {
                 id: nsSample
                 text: "↓ 999M  ↑ 999M"
-                font.family: Theme.fontFamily
+                font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0
                 font.weight: Theme.fontWeight
                 font.pixelSize: ns.baseSize + ns.tn.textSize
             }
@@ -1658,7 +1660,7 @@ Scope {
                             anchors.centerIn: parent
                             active: cfg.wsText
                             sourceComponent: Text {
-                                text: dot.modelData.id; color: Theme.text; font.family: Theme.fontFamily
+                                text: dot.modelData.id; color: Theme.text; font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0
                                 font.pixelSize: Math.max(4, Math.round(root.wsBoxPx * 0.62 * cfg.wsTextScale)) + wd0.tn.textSize
                                 font.bold: dot.modelData.focused
                                 renderType: Text.NativeRendering
@@ -1732,7 +1734,7 @@ Component {
                     anchors.verticalCenterOffset: wm.tn.y + wm.tn.textY
                     text: wm.focusedId > 0 ? wm.focusedId : ""
                     color: wmMa.containsMouse ? Theme.accent2 : Theme.text
-                    font.family: Theme.fontFamily; font.bold: true
+                    font.family: Theme.fontFamily; font.letterSpacing: Theme.fontFamily === "Roboto Serif" ? -0.55 : 0; font.bold: true
                     // same size formula as StatBadge's `wantedPx`
                     font.pixelSize: Math.max(4, Math.round(10 * cfg.statsScale * cfg.scale * cfg.barScale * cfg.wsTextScale)) + wm.tn.textSize
                     renderType: Text.NativeRendering

@@ -42,6 +42,11 @@ def sync_typography(asura, serpantinum):
                     return block
                 return block.replace('{', '{\n' + match[1] + '    font.family: GenesisText.GenesisTypography.family; font.styleName: GenesisText.GenesisTypography.styleName', 1)
             themed = re.sub(r'(?ms)^( +)(?:contentItem: )?Text(?:Input|Field|Edit|Area)? \{\n.*?^\1\}', bind_label, themed)
+        if component.is_relative_to(asura / "Modules/Bar/Menus") or component.name == "AppLauncher.qml":
+            # Keep the launcher's text metrics and its animated letters in sync.
+            themed = re.sub(
+                r'(?m)^( +)(font\.)?family: (GenesisText\.GenesisTypography\.family|root\.genesisFontFamily)(.*)$(?!\n +(?:font\.)?letterSpacing:)',
+                r'\g<0>\n\1\2letterSpacing: \3 === "Roboto Serif" ? -0.55 : 0', themed)
         if themed != source:
             namespace = "import qs.Asura as GenesisText\n"
             if namespace not in themed:
@@ -458,23 +463,60 @@ if surface_tint not in source:
 source = re.sub(r'(?ms)^            GenesisKeycap \{\n'
                 r'                readonly property var card: sidebarSurface\.rects\[0\].*?'
                 r'^            \}\n\n', "", source)
-source = replace(source, "            Item {\n                id: sidebarContainer",
-    '''            GenesisKeycap {
-                readonly property var card: sidebarSurface.rects[0]
-                visible: sidebarSurface.visible && !!sidebarSurface.genesisFrame && !!card
-                x: card?.x ?? 0
-                y: card?.y ?? 0
-                width: card?.w ?? 0
-                height: card?.h ?? 0
-                accent: ThemeBackend.primary
-                secondary: ThemeBackend.sapphire
-                radius: sidebarSurface.genesisFrame?.radius ?? 4
-                stroke: sidebarSurface.genesisFrame?.stroke ?? 3
-                depth: sidebarSurface.genesisFrame?.shadow ?? 5
-            }
+if 'id: genesisSidebarOutline' not in source:
+    source = replace(source, '                    Rectangle {\n                        id: morphingBackground',
+    '''                    Shape {
+                        id: genesisSidebarOutline
+                        anchors.fill: parent
+                        z: 100
+                        readonly property var style: sidebarSurface.genesisFrame
+                        readonly property real thin: style?.stroke ?? 2
+                        readonly property real thick: Math.max(thin, Math.min(thin + 2, style?.shadow ?? 5))
+                        visible: !!style && thin > 0 && width > thick && height > thick * 2
+                        preferredRendererType: Shape.CurveRenderer
 
-            Item {
-                id: sidebarContainer''')
+                        // Draw in the rotating panel's coordinates. Both shoulders
+                        // end at the screen edge, leaving the attached side open.
+                        function contour(top, end, bottom) {
+                            const f = sidebarSurface.filletRadius
+                            const w = width - end, h = height - bottom
+                            const r = Math.max(0, Math.min(floatingWidget.containerRadius - end, w - f, (h - top)/2))
+                            return `M 0 ${-f} Q 0 ${top} ${f} ${top}
+                                H ${w-r} Q ${w} ${top} ${w} ${top+r}
+                                V ${h-r} Q ${w} ${h} ${w-r} ${h}
+                                H ${f} Q 0 ${h} 0 ${height+f} Z`
+                        }
+                        ShapePath {
+                            fillColor: Qt.alpha(ThemeBackend.primary, 1)
+                            fillRule: ShapePath.OddEvenFill
+                            strokeWidth: -1
+                            PathSvg {
+                                path: {
+                                    const o = genesisSidebarOutline
+                                    if (!o.visible) return ""
+                                    const edge = floatingWidget.activeEdge
+                                    return o.contour(0, 0, 0) + o.contour(
+                                        edge === "right" || edge === "top" ? o.thick : o.thin,
+                                        edge === "left" || edge === "top" ? o.thick : o.thin,
+                                        edge === "left" || edge === "bottom" ? o.thick : o.thin)
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: morphingBackground''')
+if 'id: expandedContainer' in source and 'readonly property real frameInset:' not in source:
+    source = replace(source, '''id: expandedContainer
+                        x: floatingWidget.sidebarW
+                        y: 0
+                        height: parent.height
+                        width: floatingWidget.currentExtraWidth''', '''id: expandedContainer
+                        readonly property real frameInset: genesisSidebarOutline.visible ? genesisSidebarOutline.thick + 2 : 0
+                        x: floatingWidget.sidebarW
+                        y: frameInset
+                        height: Math.max(0, parent.height - 2 * frameInset)
+                        width: Math.max(0, floatingWidget.currentExtraWidth - frameInset)''')
 source = source.replace(
     'let br = (typeof ThemeBackend !== "undefined" && ThemeBackend.borderRadius !== undefined) ? ThemeBackend.borderRadius : 8;',
     'let br = Config.rawSettings.theme?.genesisEdgeRadius ?? ThemeBackend.borderRadius;')

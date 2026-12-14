@@ -597,6 +597,7 @@ Scope {
                     border.width: Theme.themeType === "sekai" ? 0 : 1
                     scale: Theme.settingsScale
                     SekaiFrame {
+                        frameColor: Theme.accentSolid
                         anchors.fill: parent
                         cornerRadius: parent.radius
                         z: 20
@@ -1030,6 +1031,7 @@ Scope {
                                             border.color: Theme.accent
 
                                             SekaiFrame {
+                                                frameColor: Theme.accentSolid
                                                 anchors.fill: parent
                                                 cornerRadius: parent.radius
                                                 visible: parent.isSelected && Theme.themeType === "sekai" && thin > 0
